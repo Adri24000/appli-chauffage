@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self' https://api.github.com https://selectra.info">
+<meta name="theme-color" content="#1f2a44">
+<title>Chauffage</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icone.png">
+<link rel="apple-touch-icon" href="icone.png">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,sans-serif;background:#f2f3f7;color:#1c2333}
+main{max-width:460px;margin:0 auto;padding:16px}
+h1{font-size:1.5rem;margin:8px 0 16px}
+h2{font-size:1rem;margin:22px 0 10px}
+.ligne{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.jour{border-radius:14px;padding:14px;background:#d9dce5;text-align:center}
+.jour b{display:block;font-size:1.3rem}
+.blue{background:#1d5fbf;color:#fff}.red{background:#c62828;color:#fff}.white{background:#fff;border:2px solid #b9bfce}
+button{font:inherit;border:0;border-radius:14px;cursor:pointer}
+.choix{padding:18px 8px;background:#fff;border:3px solid transparent;font-size:1.15rem;font-weight:600}
+.choix small{display:block;font-weight:400;font-size:.8rem;color:#5b6377;margin-top:4px}
+.choix.actif{border-color:#1f2a44;background:#e4e8f5}
+.plein{width:100%;padding:15px;background:#1f2a44;color:#fff;margin-top:14px}
+button:disabled{opacity:.5}
+#etat{margin-top:14px;padding:14px;border-radius:14px;background:#fff;line-height:1.4}
+#etat.ok{background:#dff2e1}#etat.ko{background:#fbdede}
+input{width:100%;padding:14px;border-radius:12px;border:1px solid #b9bfce;font:inherit}
+.temp{display:flex;align-items:center;justify-content:space-between;background:#fff;border-radius:14px;padding:10px 14px;margin-bottom:8px}
+.temp b{display:inline-block;min-width:3.4em;text-align:center;font-size:1.25rem}
+.temp button{width:44px;height:44px;background:#e4e8f5;font-size:1.5rem}
+footer{font-size:.8rem;color:#5b6377;margin-top:22px;text-align:center}
+a{color:inherit}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1>Chauffage</h1>
+<div class="ligne">
+  <div class="jour" id="j0">Aujourd'hui<b>…</b></div>
+  <div class="jour" id="j1">Demain<b>…</b></div>
+</div>
+
+<section id="accueil" hidden>
+  <h2>Première utilisation</h2>
+  <p>Collez votre clé GitHub. Elle reste uniquement sur cet appareil.</p>
+  <input id="cle" type="password" autocomplete="off" placeholder="Clé GitHub">
+  <button class="plein" id="valider">Valider</button>
+  <p id="erreur"></p>
+</section>
+
+<section id="commandes" hidden>
+  <h2>Que voulez-vous ?</h2>
+  <div class="ligne">
+    <button class="choix" data-choix="Normal">Normal<small>Travail, week-end, jours rouges</small></button>
+    <button class="choix" data-choix="Vacances">Vacances<small>Confort en continu, sauf jours rouges</small></button>
+    <button class="choix" data-choix="Absence">Absence<small>Éco en continu</small></button>
+    <button class="choix" data-choix="Pause">Pause<small>L'appli ne touche à rien</small></button>
+  </div>
+  <button class="plein" id="maj">Mettre à jour maintenant</button>
+  <div id="etat">Chargement…</div>
+  <h2>Températures</h2>
+  <div class="temp">Confort RDC<span><button data-t="0" data-pas="-1" aria-label="Diminuer Confort RDC">−</button><b id="t0">…</b><button data-t="0" data-pas="1" aria-label="Augmenter Confort RDC">+</button></span></div>
+  <div class="temp">Confort Étage<span><button data-t="1" data-pas="-1" aria-label="Diminuer Confort Étage">−</button><b id="t1">…</b><button data-t="1" data-pas="1" aria-label="Augmenter Confort Étage">+</button></span></div>
+  <div class="temp">Baisse en éco<span><button data-t="2" data-pas="-1" aria-label="Diminuer Baisse en éco">−</button><b id="t2">…</b><button data-t="2" data-pas="1" aria-label="Augmenter Baisse en éco">+</button></span></div>
+  <button class="plein" id="enregistrer">Enregistrer les températures</button>
+  <footer><button id="oublier">Retirer la clé de cet appareil</button></footer>
+</section>
+<footer>Couleurs Tempo : <a href="https://selectra.info/energie/fournisseurs/edf/tempo/api">Selectra</a></footer>
+</main>
+<script>
+const proprietaire = location.hostname.endsWith(".github.io") ? location.hostname.split(".")[0] : "test";
+const DEPOT = "https://api.github.com/repos/" + proprietaire + "/Chauffage";
+const FLUX = DEPOT + "/actions/workflows/chauffage.yml";
+const $ = id => document.getElementById(id);
+let memoire = "";
+const lireCle = () => { try { return localStorage.getItem("cle") || memoire; } catch { return memoire; } };
+const garderCle = v => { memoire = v; try { v ? localStorage.setItem("cle", v) : localStorage.removeItem("cle"); } catch {} };
+const boutons = () => document.querySelectorAll(".choix, #maj, #enregistrer, .temp button");
+
+async function github(url, options = {}) {
+  const r = await fetch(url, { ...options, cache: "no-store", headers: {
+    Authorization: "Bearer " + lireCle(), Accept: "application/vnd.github+json" } });
+  if (!r.ok) {
+    throw Object.assign(new Error(r.status === 401 ? "La clé est refusée ou expirée." :
+      r.status === 403 || r.status === 404 ? "La clé n'a pas les droits nécessaires sur le dépôt Chauffage." :
+      "GitHub a répondu : erreur " + r.status + "."), { statut: r.status });
+  }
+  return r.status === 204 ? null : r.json();
+}
+const dire = (texte, classe = "") => { $("etat").textContent = texte; $("etat").className = classe; };
+const quand = d => new Date(d).toLocaleString("fr-FR", { weekday: "long", hour: "2-digit", minute: "2-digit" });
+
+async function tempo() {
+  try {
+    const t = await (await fetch("https://selectra.info/energie/api/tempo", { cache: "no-store" })).json();
+    [t.today, t.tomorrow].forEach((j, i) => {
+      $("j" + i).className = "jour " + (j?.color || "");
+      $("j" + i).querySelector("b").textContent = j?.label || "Pas encore connu";
+    });
+  } catch {
+    ["j0", "j1"].forEach(i => $(i).querySelector("b").textContent = "Indisponible");
+  }
+}
+const LIMITES = [[15, 23], [15, 23], [1, 5]];
+let temperatures = [19, 18, 2], modifiees = false;
+const montrer = () => temperatures.forEach((v, i) => $("t" + i).textContent = v + "°");
+async function lireTemperatures() {
+  if (modifiees) return;
+  try {
+    const f = await github(DEPOT + "/contents/temperatures.txt");
+    const v = atob(f.content.replace(/\s/g, "")).split(",").map(Number);
+    if (v.length === 3 && v.every(Number.isInteger)) temperatures = v;
+  } catch (e) { if (e.statut !== 404) throw e; }
+  montrer();
+}
+async function choixActuel() {
+  const f = await github(DEPOT + "/contents/mode.txt");
+  const mode = atob(f.content.replace(/\s/g, "")).trim();
+  document.querySelectorAll(".choix").forEach(b => b.classList.toggle("actif", b.dataset.choix === mode));
+}
+function resultat(run) {
+  if (!run) return dire("Aucun passage pour le moment.");
+  if (run.status !== "completed") return dire("Un réglage est en cours…");
+  if (run.conclusion === "success") dire("Dernier passage réussi (" + quand(run.created_at) + ").", "ok");
+  else dire("Le dernier passage a échoué (" + quand(run.created_at) + "). Vérifiez vos radiateurs.", "ko");
+}
+const passages = async () => (await github(FLUX + "/runs?per_page=5")).workflow_runs;
+
+async function afficher() {
+  const connecte = !!lireCle();
+  $("accueil").hidden = connecte;
+  $("commandes").hidden = !connecte;
+  if (!connecte) return;
+  try { await choixActuel(); await lireTemperatures(); resultat((await passages())[0]); }
+  catch (e) { dire(e.message, "ko"); }
+}
+async function envoyer(choix, reglages) {
+  boutons().forEach(b => b.disabled = true);
+  dire("Envoi en cours, comptez une à deux minutes…");
+  try {
+    const avant = new Set((await passages()).map(r => r.id));
+    await github(FLUX + "/dispatches", { method: "POST",
+      body: JSON.stringify({ ref: "main", inputs: { choix, appliquer: "true", ...reglages } }) });
+    for (let i = 0; i < 48; i++) {
+      await new Promise(ok => setTimeout(ok, 5000));
+      const run = (await passages()).find(r => !avant.has(r.id) && r.event === "workflow_dispatch");
+      if (run?.status === "completed") {
+        if (reglages && run.conclusion === "success") modifiees = false;
+        await choixActuel(); await lireTemperatures(); resultat(run); return;
+      }
+    }
+    dire("Pas encore de réponse. Rouvrez l'appli dans quelques minutes.");
+  } catch (e) { dire(e.message, "ko"); }
+  finally { boutons().forEach(b => b.disabled = false); }
+}
+document.querySelectorAll(".choix").forEach(b => b.onclick = () => {
+  if (confirm("Passer les radiateurs en « " + b.dataset.choix + " » ?")) envoyer(b.dataset.choix);
+});
+document.querySelectorAll(".temp button").forEach(b => b.onclick = () => {
+  const i = +b.dataset.t, [min, max] = LIMITES[i];
+  temperatures[i] = Math.min(max, Math.max(min, temperatures[i] + +b.dataset.pas));
+  modifiees = true; montrer();
+});
+$("enregistrer").onclick = () => {
+  if (document.querySelector('[data-choix="Pause"]').classList.contains("actif"))
+    return dire("L'appli est en Pause : choisissez d'abord Normal, Vacances ou Absence.", "ko");
+  const [rdc, etage, baisse] = temperatures;
+  if (confirm("Appliquer aux radiateurs : RDC " + rdc + "°, Étage " + etage + "°, baisse en éco " + baisse + "° ?"))
+    envoyer("Ne pas changer", { temperatures: temperatures.join(","), essai: "false" });
+};
+$("maj").onclick = () => envoyer("Ne pas changer");
+$("valider").onclick = async () => {
+  garderCle($("cle").value.trim());
+  try { await github(DEPOT + "/contents/mode.txt"); await passages(); $("cle").value = ""; $("erreur").textContent = ""; afficher(); }
+  catch (e) { garderCle(""); $("erreur").textContent = e.message; }
+};
+$("oublier").onclick = () => { garderCle(""); afficher(); };
+document.addEventListener("visibilitychange", () => { if (!document.hidden && !$("maj").disabled) { tempo(); afficher(); } });
+tempo(); afficher();
+</script>
+</body>
+</html>
