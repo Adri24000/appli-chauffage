@@ -32,6 +32,15 @@ input{width:100%;padding:14px;border-radius:12px;border:1px solid #b9bfce;font:i
 .temp{display:flex;align-items:center;justify-content:space-between;background:#fff;border-radius:14px;padding:10px 14px;margin-bottom:8px}
 .temp b{display:inline-block;min-width:3.4em;text-align:center;font-size:1.25rem}
 .temp button{width:44px;height:44px;background:#e4e8f5;font-size:1.5rem}
+.carte{background:#fff;border-radius:14px;padding:12px 14px;margin-bottom:8px;line-height:1.5}
+.carte.alerte,#cleAlerte{background:#fbdede}
+#cleAlerte{border-radius:14px;padding:12px 14px;margin:12px 0}
+select,input[type=date]{font:inherit;padding:10px;border-radius:10px;border:1px solid #b9bfce;background:#fff;color:inherit}
+input[type=date]{width:100%}
+details{background:#fff;border-radius:14px;padding:12px 14px;margin-top:12px}
+summary{font-weight:600;cursor:pointer}
+.plage{display:flex;gap:8px;align-items:center;margin:6px 0}
+.secondaire{width:100%;padding:13px;background:#e4e8f5;margin-top:8px}
 footer{font-size:.8rem;color:#5b6377;margin-top:22px;text-align:center}
 a{color:inherit}
 [hidden]{display:none!important}
@@ -54,6 +63,9 @@ a{color:inherit}
 </section>
 
 <section id="commandes" hidden>
+  <div id="cleAlerte" hidden></div>
+  <h2>Aujourd'hui</h2>
+  <div class="carte" id="programme">…</div>
   <h2>Que voulez-vous ?</h2>
   <div class="ligne">
     <button class="choix" data-choix="Normal">Normal<small>Travail, week-end, jours rouges</small></button>
@@ -61,13 +73,34 @@ a{color:inherit}
     <button class="choix" data-choix="Absence">Absence<small>Éco en continu</small></button>
     <button class="choix" data-choix="Pause">Pause<small>L'appli ne touche à rien</small></button>
   </div>
+  <div class="carte" id="depart" hidden>
+    <b id="departTitre"></b>
+    <p>Date de retour (facultatif)</p>
+    <input type="date" id="retourDate">
+    <p>Heure d'arrivée <select id="retourHeure"></select></p>
+    <button class="plein" id="departOk">Confirmer</button>
+    <button class="secondaire" id="departNon">Annuler</button>
+  </div>
+  <button class="plein" id="boost">Confort 2 h</button>
   <button class="plein" id="maj">Mettre à jour maintenant</button>
   <div id="etat">Chargement…</div>
+  <h2>Radiateurs</h2>
+  <div id="radiateurs"><div class="carte">Pas encore de relevé : appuyez sur « Mettre à jour maintenant ».</div></div>
   <h2>Températures</h2>
   <div class="temp">Confort RDC<span><button data-t="0" data-pas="-1" aria-label="Diminuer Confort RDC">−</button><b id="t0">…</b><button data-t="0" data-pas="1" aria-label="Augmenter Confort RDC">+</button></span></div>
   <div class="temp">Confort Étage<span><button data-t="1" data-pas="-1" aria-label="Diminuer Confort Étage">−</button><b id="t1">…</b><button data-t="1" data-pas="1" aria-label="Augmenter Confort Étage">+</button></span></div>
   <div class="temp">Baisse en éco<span><button data-t="2" data-pas="-1" aria-label="Diminuer Baisse en éco">−</button><b id="t2">…</b><button data-t="2" data-pas="1" aria-label="Augmenter Baisse en éco">+</button></span></div>
   <button class="plein" id="enregistrer">Enregistrer les températures</button>
+  <details>
+    <summary>Modifier les horaires de confort</summary>
+    <div id="horaires"></div>
+    <button class="plein" id="enregistrerHoraires">Enregistrer les horaires</button>
+  </details>
+  <details>
+    <summary>Expiration de la clé</summary>
+    <p>Date d'expiration de la clé de cet appareil (rappel 30 jours avant)</p>
+    <input type="date" id="expire">
+  </details>
   <footer><button id="oublier">Retirer la clé de cet appareil</button></footer>
 </section>
 <footer>Couleurs Tempo : <a href="https://selectra.info/energie/fournisseurs/edf/tempo/api">Selectra</a></footer>
@@ -80,7 +113,7 @@ const $ = id => document.getElementById(id);
 let memoire = "";
 const lireCle = () => { try { return localStorage.getItem("cle") || memoire; } catch { return memoire; } };
 const garderCle = v => { memoire = v; try { v ? localStorage.setItem("cle", v) : localStorage.removeItem("cle"); } catch {} };
-const boutons = () => document.querySelectorAll(".choix, #maj, #enregistrer, .temp button");
+const boutons = () => document.querySelectorAll(".choix, #maj, #boost, #departOk, #enregistrer, #enregistrerHoraires, .temp button");
 
 async function github(url, options = {}) {
   const r = await fetch(url, { ...options, cache: "no-store", headers: {
@@ -118,6 +151,81 @@ async function lireTemperatures() {
   } catch (e) { if (e.statut !== 404) throw e; }
   montrer();
 }
+const NOMS = { TRAVAIL: "Jour de travail", "WEEK-END": "Week-end, férié", ROUGE: "Jour rouge" };
+const lire = k => { try { return localStorage.getItem(k) || ""; } catch { return ""; } };
+const creer = (balise, texte, classe) => { const e = document.createElement(balise); if (texte) e.textContent = texte; if (classe) e.className = classe; return e; };
+const dateFr = t => new Date(t).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+let etat = null, horairesModifies = false;
+
+async function fichier(nom) {
+  try {
+    const f = await github(DEPOT + "/contents/" + nom);
+    return new TextDecoder().decode(Uint8Array.from(atob(f.content.replace(/\s/g, "")), c => c.charCodeAt(0))).trim();
+  } catch (e) { if (e.statut === 404) return ""; throw e; }
+}
+const heureTexte = t => t.replace(/^0/, "").replace(":00", " h").replace(":", " h ");
+function montrerEtat() {
+  const zone = $("programme"), liste = $("radiateurs");
+  const actif = etat?.boost_fin && new Date(etat.boost_fin) > new Date();
+  $("boost").textContent = actif ? "Arrêter le Confort 2 h (jusqu'à " + heureTexte(etat.boost_fin.slice(11, 16)) + ")" : "Confort 2 h";
+  $("boost").dataset.actif = actif ? "1" : "";
+  if (!etat) return;
+  const auj = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" });
+  zone.textContent = "";
+  if (etat.mode === "Pause") zone.append(creer("div", "Pause : l'appli ne touche à rien."));
+  else if (etat.maj.slice(0, 10) !== auj) zone.append(creer("div", "Pas encore de relevé aujourd'hui."));
+  else {
+    const plages = etat.jour.confort.map(p => heureTexte(p[0]) + " à " + heureTexte(p[1])).join(", ");
+    zone.append(creer("b", etat.jour.nom === "ROUGE" ? "Jour rouge" : etat.jour.nom === "ARRIVÉE" ? "Jour du retour" : etat.jour.nom === "ABSENCE" ? "Absence" : NOMS[etat.jour.nom]));
+    zone.append(creer("div", plages ? "Confort : " + plages + ". Éco le reste du temps." : "Éco toute la journée."));
+  }
+  if (etat.retour) zone.append(creer("div", "Retour prévu " + dateFr(etat.retour.slice(0, 10)) + " à " + +etat.retour.slice(11) + " h."));
+  liste.textContent = "";
+  for (const piece of [...new Set(etat.radiateurs.map(r => r.piece))]) {
+    const groupe = etat.radiateurs.filter(r => r.piece === piece);
+    const horsProg = groupe.filter(r => !r.prog).length, corriges = groupe.filter(r => r.corrige).length;
+    const uniques = f => [...new Set(groupe.map(f))].join(" / ");
+    const carte = creer("div", "", "carte" + (horsProg || corriges || !etat.confirme ? " alerte" : ""));
+    carte.append(creer("b", piece + " : " + groupe.length + " radiateurs"));
+    carte.append(creer("div", "Confort " + uniques(r => r.confort) + "°, éco " + uniques(r => r.confort - r.baisse) + "°"));
+    carte.append(creer("div", horsProg ? "⚠️ " + horsProg + " pas en mode PROG" : corriges ? "⚠️ " + corriges + " n'était pas en PROG : corrigé" : "Mode PROG"));
+    liste.append(carte);
+  }
+  if (!etat.confirme) liste.prepend(creer("div", "⚠️ Le dernier réglage n'a pas été confirmé par tous les radiateurs.", "carte alerte"));
+  liste.append(creer("small", "Relevé du " + quand(etat.maj)));
+}
+function construireHoraires(horaires) {
+  const zone = $("horaires"); zone.textContent = "";
+  for (const nom of Object.keys(NOMS)) {
+    zone.append(creer("p", NOMS[nom]));
+    const plages = (horaires[nom] || "").split(",").filter(Boolean).map(p => p.split("-"));
+    for (let i = 0; i < 3; i++) {
+      const ligne = creer("div", "", "plage"); ligne.dataset.nom = nom;
+      ["de", "à"].forEach((mot, j) => {
+        const choix = creer("select"); choix.setAttribute("aria-label", NOMS[nom] + " plage " + (i + 1) + " " + mot);
+        choix.add(new Option("—", ""));
+        for (let h = j; h < 24 + j; h++) choix.add(new Option(h + " h", h));
+        choix.value = plages[i]?.[j] ?? "";
+        choix.onchange = () => { horairesModifies = true; };
+        ligne.append(mot + " ", choix);
+      });
+      zone.append(ligne);
+    }
+  }
+}
+async function lireEtat() {
+  const texte = await fichier("etat.json");
+  etat = texte ? JSON.parse(texte) : null;
+  if (!horairesModifies) construireHoraires(etat?.horaires || { TRAVAIL: "0-7,17-24", "WEEK-END": "0-24", ROUGE: "0-6,22-24" });
+  montrerEtat();
+}
+function rappelCle() {
+  const date = lire("expire");
+  $("expire").value = date;
+  const jours = date ? Math.ceil((new Date(date) - new Date()) / 86400000) : null;
+  $("cleAlerte").hidden = jours === null || jours > 30;
+  $("cleAlerte").textContent = jours > 0 ? "⚠️ La clé expire dans " + jours + " jours (" + dateFr(date) + "). Créez-en une nouvelle." : "⚠️ La clé a expiré. Créez-en une nouvelle.";
+}
 async function choixActuel() {
   const f = await github(DEPOT + "/contents/mode.txt");
   const mode = atob(f.content.replace(/\s/g, "")).trim();
@@ -136,10 +244,11 @@ async function afficher() {
   $("accueil").hidden = connecte;
   $("commandes").hidden = !connecte;
   if (!connecte) return;
-  try { await choixActuel(); await lireTemperatures(); resultat((await passages())[0]); }
+  rappelCle();
+  try { await choixActuel(); await lireTemperatures(); await lireEtat(); resultat((await passages())[0]); }
   catch (e) { dire(e.message, "ko"); }
 }
-async function envoyer(choix, reglages) {
+async function envoyer(choix, reglages, apres) {
   boutons().forEach(b => b.disabled = true);
   dire("Envoi en cours, comptez une à deux minutes…");
   try {
@@ -150,17 +259,60 @@ async function envoyer(choix, reglages) {
       await new Promise(ok => setTimeout(ok, 5000));
       const run = (await passages()).find(r => !avant.has(r.id) && r.event === "workflow_dispatch");
       if (run?.status === "completed") {
-        if (reglages && run.conclusion === "success") modifiees = false;
-        await choixActuel(); await lireTemperatures(); resultat(run); return;
+        if (apres && run.conclusion === "success") apres();
+        await choixActuel(); await lireTemperatures(); await lireEtat(); resultat(run); return;
       }
     }
     dire("Pas encore de réponse. Rouvrez l'appli dans quelques minutes.");
   } catch (e) { dire(e.message, "ko"); }
   finally { boutons().forEach(b => b.disabled = false); }
 }
+const actif = nom => document.querySelector('[data-choix="' + nom + '"]').classList.contains("actif");
+let departChoix = "";
+for (let h = 0; h < 24; h++) $("retourHeure").add(new Option(h + " h", h));
+$("retourHeure").value = 18;
 document.querySelectorAll(".choix").forEach(b => b.onclick = () => {
-  if (confirm("Passer les radiateurs en « " + b.dataset.choix + " » ?")) envoyer(b.dataset.choix);
+  const choix = b.dataset.choix;
+  $("depart").hidden = true;
+  if (choix === "Vacances" || choix === "Absence") {
+    departChoix = choix;
+    $("departTitre").textContent = choix;
+    $("retourDate").min = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" });
+    $("retourDate").value = "";
+    $("depart").hidden = false;
+    $("depart").scrollIntoView({ block: "nearest" });
+  } else if (confirm("Passer les radiateurs en « " + choix + " » ?")) envoyer(choix);
 });
+$("departNon").onclick = () => { $("depart").hidden = true; };
+$("departOk").onclick = () => {
+  const date = $("retourDate").value;
+  if (date && date < $("retourDate").min) return dire("La date de retour est passée.", "ko");
+  $("depart").hidden = true;
+  envoyer(departChoix, date ? { retour: date + "T" + String($("retourHeure").value).padStart(2, "0") } : {});
+};
+$("boost").onclick = () => {
+  if (actif("Pause")) return dire("L'appli est en Pause : choisissez d'abord Normal, Vacances ou Absence.", "ko");
+  if ($("boost").dataset.actif) return envoyer("Ne pas changer", { boost: "stop" });
+  const rouge = $("j0").classList.contains("red") ? " Attention : jour rouge, tarif élevé." : "";
+  if (confirm("Mettre tous les radiateurs en confort pendant 2 heures ?" + rouge)) envoyer("Ne pas changer", { boost: "2" });
+};
+$("enregistrerHoraires").onclick = () => {
+  const textes = [];
+  for (const nom of Object.keys(NOMS)) {
+    const plages = [];
+    for (const ligne of $("horaires").querySelectorAll('[data-nom="' + nom + '"]')) {
+      const [d, f] = [...ligne.querySelectorAll("select")].map(c => c.value);
+      if (d === "" && f === "") continue;
+      if (d === "" || f === "" || +d >= +f) return dire(NOMS[nom] + " : chaque plage doit avoir un début avant sa fin (minuit = 24 h).", "ko");
+      plages.push(d + "-" + f);
+    }
+    textes.push(nom + "=" + plages.join(","));
+  }
+  if (actif("Pause")) return dire("L'appli est en Pause : choisissez d'abord Normal, Vacances ou Absence.", "ko");
+  if (confirm("Appliquer ces nouveaux horaires aux radiateurs ?"))
+    envoyer("Ne pas changer", { horaires: textes.join(";") }, () => { horairesModifies = false; });
+};
+$("expire").onchange = () => { try { localStorage.setItem("expire", $("expire").value); } catch {} rappelCle(); };
 document.querySelectorAll(".temp button").forEach(b => b.onclick = () => {
   const i = +b.dataset.t, [min, max] = LIMITES[i];
   temperatures[i] = Math.min(max, Math.max(min, temperatures[i] + +b.dataset.pas));
@@ -171,7 +323,7 @@ $("enregistrer").onclick = () => {
     return dire("L'appli est en Pause : choisissez d'abord Normal, Vacances ou Absence.", "ko");
   const [rdc, etage, baisse] = temperatures;
   if (confirm("Appliquer aux radiateurs : RDC " + rdc + "°, Étage " + etage + "°, baisse en éco " + baisse + "° ?"))
-    envoyer("Ne pas changer", { temperatures: temperatures.join(","), essai: "false" });
+    envoyer("Ne pas changer", { temperatures: temperatures.join(",") }, () => { modifiees = false; });
 };
 $("maj").onclick = () => envoyer("Ne pas changer");
 $("valider").onclick = async () => {
