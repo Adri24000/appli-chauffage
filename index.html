@@ -149,8 +149,9 @@ async function tempo() {
       $("j" + i).querySelector("b").textContent = j?.label || "Pas encore connu";
     });
     const r = t.season?.days_remaining;
-    if (Number.isInteger(r?.red) && Number.isInteger(r?.white)) {
-      $("reste").textContent = "Restants cette saison : " + r.red + " rouges, " + r.white + " blancs";
+    const q = t.season?.quotas;
+    if ([r?.red, r?.white, q?.red, q?.white].every(Number.isInteger)) {
+      $("reste").textContent = "Jours restants : rouges " + r.red + "/" + q.red + " · blancs " + r.white + "/" + q.white;
       $("reste").hidden = false;
     }
   } catch {
