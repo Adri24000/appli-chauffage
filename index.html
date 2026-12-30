@@ -48,6 +48,7 @@ h2 .i{width:34px;height:34px;font-size:1.1rem;margin-left:8px;vertical-align:mid
 .avecInfo{display:flex;gap:8px;align-items:center;margin-top:14px}.avecInfo .plein{margin-top:0}
 .bulle{background:#fff8d6;color:#1c2333;border:1px solid #e3d27a;border-radius:14px;padding:12px 14px;margin:8px 0;line-height:1.5}
 .bulle p{margin:0 0 6px}.bulle p:last-child{margin:0}
+#reste{text-align:center;font-size:.9rem;margin:10px 0 0}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -58,6 +59,8 @@ h2 .i{width:34px;height:34px;font-size:1.1rem;margin-left:8px;vertical-align:mid
   <div class="jour" id="j0">Aujourd'hui<b>…</b></div>
   <div class="jour" id="j1">Demain<b>…</b></div>
 </div>
+
+<p id="reste" hidden></p>
 
 <section id="accueil" hidden>
   <h2>Première utilisation</h2>
@@ -145,6 +148,11 @@ async function tempo() {
       $("j" + i).className = "jour " + (j?.color || "");
       $("j" + i).querySelector("b").textContent = j?.label || "Pas encore connu";
     });
+    const r = t.season?.days_remaining;
+    if (Number.isInteger(r?.red) && Number.isInteger(r?.white)) {
+      $("reste").textContent = "Restants cette saison : " + r.red + " rouges, " + r.white + " blancs";
+      $("reste").hidden = false;
+    }
   } catch {
     ["j0", "j1"].forEach(i => $(i).querySelector("b").textContent = "Indisponible");
   }
@@ -194,11 +202,13 @@ function montrerEtat() {
   for (const piece of [...new Set(etat.radiateurs.map(r => r.piece))]) {
     const groupe = etat.radiateurs.filter(r => r.piece === piece);
     const horsProg = groupe.filter(r => !r.prog).length, corriges = groupe.filter(r => r.corrige).length;
+    const muets = groupe.filter(r => r.repond === false).length;
     const uniques = f => [...new Set(groupe.map(f))].join(" / ");
-    const carte = creer("div", "", "carte" + (horsProg || corriges || !etat.confirme ? " alerte" : ""));
+    const carte = creer("div", "", "carte" + (muets || horsProg || corriges || !etat.confirme ? " alerte" : ""));
     carte.append(creer("b", piece + " : " + groupe.length + " radiateurs"));
     carte.append(creer("div", "Confort " + uniques(r => r.confort) + "°, éco " + uniques(r => r.confort - r.baisse) + "°"));
     carte.append(creer("div", horsProg ? "⚠️ " + horsProg + " pas en mode PROG" : corriges ? "⚠️ " + corriges + " n'était pas en PROG : corrigé" : "Mode PROG"));
+    if (muets) carte.append(creer("div", "⚠️ " + muets + " ne répond pas"));
     liste.append(carte);
   }
   if (!etat.confirme) liste.prepend(creer("div", "⚠️ Le dernier réglage n'a pas été confirmé par tous les radiateurs.", "carte alerte"));
