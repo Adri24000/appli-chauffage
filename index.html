@@ -43,6 +43,11 @@ summary{font-weight:600;cursor:pointer}
 .secondaire{width:100%;padding:13px;background:#e4e8f5;margin-top:8px}
 footer{font-size:.8rem;color:#5b6377;margin-top:22px;text-align:center}
 a{color:inherit}
+.i{width:44px;height:44px;flex:none;border-radius:50%;background:#e4e8f5;color:#1f2a44;font-size:1.3rem}
+h2 .i{width:34px;height:34px;font-size:1.1rem;margin-left:8px;vertical-align:middle}
+.avecInfo{display:flex;gap:8px;align-items:center;margin-top:14px}.avecInfo .plein{margin-top:0}
+.bulle{background:#fff8d6;color:#1c2333;border:1px solid #e3d27a;border-radius:14px;padding:12px 14px;margin:8px 0;line-height:1.5}
+.bulle p{margin:0 0 6px}.bulle p:last-child{margin:0}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -66,7 +71,8 @@ a{color:inherit}
   <div id="cleAlerte" hidden></div>
   <h2>Aujourd'hui</h2>
   <div class="carte" id="programme">…</div>
-  <h2>Que voulez-vous ?</h2>
+  <h2>Que voulez-vous ? <button type="button" class="i" data-info="aModes" aria-expanded="false" aria-controls="aModes" aria-label="Aide : les quatre modes">ⓘ</button></h2>
+  <div class="bulle" id="aModes" hidden><p><b>Normal</b> : suit vos horaires (travail, week-end, jours rouges).</p><p><b>Vacances</b> : confort toute la journée, sauf les jours rouges.</p><p><b>Absence</b> : éco toute la journée.</p><p><b>Pause</b> : l'appli ne modifie plus les radiateurs.</p><p>Avec Vacances ou Absence, vous pouvez indiquer une date de retour.</p></div>
   <div class="ligne">
     <button class="choix" data-choix="Normal">Normal<small>Travail, week-end, jours rouges</small></button>
     <button class="choix" data-choix="Vacances">Vacances<small>Confort en continu, sauf jours rouges</small></button>
@@ -81,24 +87,28 @@ a{color:inherit}
     <button class="plein" id="departOk">Confirmer</button>
     <button class="secondaire" id="departNon">Annuler</button>
   </div>
-  <button class="plein" id="boost">Confort 2 h</button>
-  <button class="plein" id="maj">Mettre à jour maintenant</button>
+  <div class="avecInfo"><button class="plein" id="boost">Confort 2 h</button><button type="button" class="i" data-info="aBoost" aria-expanded="false" aria-controls="aBoost" aria-label="Aide : Confort 2 h">ⓘ</button></div>
+  <div class="bulle" id="aBoost" hidden><p>Met tous les radiateurs en confort pendant environ 2 heures (jusqu'à 2 h 30), puis le programme reprend tout seul.</p><p>Un jour rouge, cela chauffe au tarif élevé. Ne fonctionne pas en Pause.</p></div>
+  <div class="avecInfo"><button class="plein" id="maj">Mettre à jour maintenant</button><button type="button" class="i" data-info="aMaj" aria-expanded="false" aria-controls="aMaj" aria-label="Aide : Mettre à jour maintenant">ⓘ</button></div>
+  <div class="bulle" id="aMaj" hidden><p>Envoie tout de suite vos réglages aux radiateurs et relève leur état. Comptez une à deux minutes.</p><p>L'appli le fait aussi toute seule 4 fois par jour. En Pause, elle lit seulement.</p></div>
   <div id="etat">Chargement…</div>
   <h2>Radiateurs</h2>
   <div id="radiateurs"><div class="carte">Pas encore de relevé : appuyez sur « Mettre à jour maintenant ».</div></div>
-  <h2>Températures</h2>
+  <h2>Températures <button type="button" class="i" data-info="aTemp" aria-expanded="false" aria-controls="aTemp" aria-label="Aide : les températures">ⓘ</button></h2>
+  <div class="bulle" id="aTemp" hidden><p><b>Confort</b> : la température quand il fait chaud.</p><p><b>Baisse en éco</b> : le nombre de degrés en moins en éco.</p><p>Rien n'est envoyé tant que vous n'appuyez pas sur « Enregistrer les températures ».</p></div>
   <div class="temp">Confort RDC<span><button data-t="0" data-pas="-1" aria-label="Diminuer Confort RDC">−</button><b id="t0">…</b><button data-t="0" data-pas="1" aria-label="Augmenter Confort RDC">+</button></span></div>
   <div class="temp">Confort Étage<span><button data-t="1" data-pas="-1" aria-label="Diminuer Confort Étage">−</button><b id="t1">…</b><button data-t="1" data-pas="1" aria-label="Augmenter Confort Étage">+</button></span></div>
   <div class="temp">Baisse en éco<span><button data-t="2" data-pas="-1" aria-label="Diminuer Baisse en éco">−</button><b id="t2">…</b><button data-t="2" data-pas="1" aria-label="Augmenter Baisse en éco">+</button></span></div>
   <button class="plein" id="enregistrer">Enregistrer les températures</button>
   <details>
     <summary>Modifier les horaires de confort</summary>
+    <p>Choisissez les heures de confort (3 plages au maximum). Le reste du temps est en éco. Minuit à la fin d'une plage = 24 h. Rien n'est envoyé avant « Enregistrer les horaires ».</p>
     <div id="horaires"></div>
     <button class="plein" id="enregistrerHoraires">Enregistrer les horaires</button>
   </details>
   <details>
     <summary>Expiration de la clé</summary>
-    <p>Date d'expiration de la clé de cet appareil (rappel 30 jours avant)</p>
+    <p>Date d'expiration de la clé de cet appareil (rappel 30 jours avant). Cette date sert seulement au rappel : elle ne modifie pas la clé.</p>
     <input type="date" id="expire">
   </details>
   <footer><button id="oublier">Retirer la clé de cet appareil</button></footer>
@@ -331,6 +341,11 @@ $("valider").onclick = async () => {
   try { await github(DEPOT + "/contents/mode.txt"); await passages(); $("cle").value = ""; $("erreur").textContent = ""; afficher(); }
   catch (e) { garderCle(""); $("erreur").textContent = e.message; }
 };
+document.querySelectorAll("[data-info]").forEach(b => b.onclick = () => {
+  const bulle = $(b.dataset.info);
+  bulle.hidden = !bulle.hidden;
+  b.setAttribute("aria-expanded", String(!bulle.hidden));
+});
 $("oublier").onclick = () => { garderCle(""); afficher(); };
 document.addEventListener("visibilitychange", () => { if (!document.hidden && !$("maj").disabled) { tempo(); afficher(); } });
 tempo(); afficher();
