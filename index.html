@@ -34,6 +34,7 @@ button:disabled{opacity:.5}
 .piece{flex:1;min-width:0;background:#fff;border-radius:20px;padding:14px;margin-top:12px;display:flex;flex-direction:column;gap:4px}
 .piece span,#releve,.legende{color:#6e5445;font-size:.85rem}
 .piece b{font-size:1.5rem}
+.piece .serviette{font-weight:800;color:#b4481a;border-top:2px solid #f1e2d4;padding-top:6px}
 #releve{text-align:center;margin-top:6px}
 .barre{position:relative;height:20px;border-radius:10px;overflow:hidden;background:#f1e2d4;margin-top:8px}
 .barre i{position:absolute;top:0;bottom:0;background:#d9652c}
@@ -109,7 +110,7 @@ dialog h2{font-size:1.35rem;margin:0}
   <div class="carte" id="retourPrevu" hidden></div>
   <div class="carte" id="departPrevu" hidden><b id="departQuand"></b><div id="departRetour"></div><button class="secondaire" id="annulerDepart">Annuler ce départ</button></div>
   <div class="avecInfo"><button class="plein" id="boost">J'ai froid : Confort 2 h</button><button type="button" class="i" data-info="aBoost" aria-expanded="false" aria-controls="aBoost" aria-label="Aide : Confort 2 h"></button></div>
-  <div class="bulle" id="aBoost" hidden><p>Met tous les radiateurs en confort pendant environ 2 heures (jusqu'à 2 h 30), puis le programme reprend tout seul.</p><p>Un jour rouge, cela chauffe au tarif élevé. Ne fonctionne pas en Pause.</p></div>
+  <div class="bulle" id="aBoost" hidden><p>Met tous les radiateurs en confort pendant environ 2 heures (jusqu'à 2 h 30), puis le programme reprend tout seul.</p><p>Un jour rouge, cela chauffe au tarif élevé. Ne fonctionne pas en Pause.</p><p>Le sèche-serviettes n'est pas concerné.</p></div>
   <div class="slot"><div id="etat" role="status">Chargement…</div></div>
   <div class="modes">
     <div class="avecInfo"><button class="choix" data-choix="Normal">Boulot</button><button type="button" class="i" data-info="aBoulot" aria-expanded="false" aria-controls="aBoulot" aria-label="Aide : Boulot"></button></div>
@@ -136,7 +137,7 @@ dialog h2{font-size:1.35rem;margin:0}
   <button class="secondaire" data-ecran="ecranConso">Consommation</button>
   <button class="secondaire" data-ecran="ecranHoraires">Modifier les horaires</button>
   <div class="avecInfo"><button class="secondaire" id="maj">Mettre à jour maintenant</button><button type="button" class="i" data-info="aMaj" aria-expanded="false" aria-controls="aMaj" aria-label="Aide : Mettre à jour maintenant"></button></div>
-  <div class="bulle" id="aMaj" hidden><p>Envoie tout de suite vos réglages aux radiateurs et relève leur état. Comptez une à deux minutes.</p><p>L'appli le fait aussi toute seule 4 fois par jour. En Pause, elle lit seulement.</p></div>
+  <div class="bulle" id="aMaj" hidden><p>Envoie tout de suite vos réglages aux radiateurs et relève leur état. Comptez une à deux minutes.</p><p>L'appli le fait aussi toute seule plusieurs fois par jour. En Pause, elle lit seulement.</p></div>
   <div class="avecInfo"><button class="choix" data-choix="Pause">Mettre en pause</button><button type="button" class="i" data-info="aPause" aria-expanded="false" aria-controls="aPause" aria-label="Aide : la pause"></button></div>
   <div class="bulle" id="aPause" hidden><p><b>Pause</b> : l'appli ne modifie plus les radiateurs. Pour reprendre, choisissez Boulot, À la maison ou Absent.</p></div>
   <button class="secondaire" data-ecran="ecranRadiateurs">Détail des radiateurs</button>
@@ -313,7 +314,7 @@ function montrerEtat() {
       const noms = { TRAVAIL: "travail", "WEEK-END": etat.mode === "Vacances" ? "à la maison" : "week-end, férié", ROUGE: "jour rouge", ABSENCE: "absent", "ARRIVÉE": "retour", "DÉPART": "départ" };
       const plages = etat.jour.confort;
       const texte = plages.map(p => heureTexte(p[0]) + " à " + heureTexte(p[1])).join(", ");
-      journee("Ma journée · " + (noms[etat.jour.nom] || etat.jour.nom), plages, plages.length ? "Confort : " + texte + ". Trait : maintenant." : "Éco toute la journée.");
+      journee("Ma journée · " + (noms[etat.jour.nom] || etat.jour.nom) + (etat.serviette ? " (radiateurs et sèche-serviettes)" : ""), plages, plages.length ? "Confort : " + texte + ". Trait : maintenant." : "Éco toute la journée.");
     }
   }
   $("retourPrevu").hidden = !etat.retour;
@@ -339,6 +340,8 @@ function montrerEtat() {
     bloc.append(creer("span", nom), creer("b", mesures.length ? fourchette(mesures, " à ") : "—"));
     bloc.append(creer("span", duJour ? "réglé sur " + uniques(r => degres(confortMaintenant ? r.confort : r.confort - r.baisse)) + "°"
       : "confort " + uniques(r => degres(r.confort)) + "°, éco " + uniques(r => degres(r.confort - r.baisse)) + "°"));
+    if (piece === "Étage" && ["comfort", "eco"].includes(etat.serviette))
+      bloc.append(creer("span", "Sèche-serviettes : " + (etat.serviette === "eco" ? "éco" : "confort"), "serviette"));
     pieces.append(bloc);
     if (muets) alertes.append(creer("div", "⚠️ " + nom + " : " + muets + " radiateur(s) sans réponse", "alerte"));
     if (horsProg) alertes.append(creer("div", "⚠️ " + nom + " : " + horsProg + " radiateur(s) pas en mode PROG", "alerte"));
