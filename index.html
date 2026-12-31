@@ -111,9 +111,9 @@ a{color:inherit}
   <h1>Réglages</h1>
   <div class="carte">
     <div class="avecInfo" style="margin:0"><b style="min-height:32px">Températures</b><button type="button" class="i" data-info="aTemp" aria-expanded="false" aria-controls="aTemp" aria-label="Aide : les températures"></button></div>
-    <div class="bulle" id="aTemp" hidden><p><b>Confort</b> : la température quand il fait chaud.</p><p><b>Éco : en moins</b> : le nombre de degrés en moins en éco.</p><p>Rien n'est envoyé tant que vous n'appuyez pas sur « Enregistrer les températures ».</p></div>
-    <div class="temp">Confort en bas<span><button data-t="0" data-pas="-1" aria-label="Diminuer Confort en bas">−</button><b id="t0">…</b><button data-t="0" data-pas="1" aria-label="Augmenter Confort en bas">+</button></span></div>
-    <div class="temp">Confort en haut<span><button data-t="1" data-pas="-1" aria-label="Diminuer Confort en haut">−</button><b id="t1">…</b><button data-t="1" data-pas="1" aria-label="Augmenter Confort en haut">+</button></span></div>
+    <div class="bulle" id="aTemp" hidden><p><b>Confort</b> : la température quand il fait chaud.</p><p><b>Éco : en moins</b> : le nombre de degrés en moins en éco (2° au minimum).</p><p>Le confort se règle de 0,5 en 0,5.</p><p>Rien n'est envoyé tant que vous n'appuyez pas sur « Enregistrer les températures ».</p></div>
+    <div class="temp">Confort en bas<span><button data-t="0" data-pas="-0.5" aria-label="Diminuer Confort en bas">−</button><b id="t0">…</b><button data-t="0" data-pas="0.5" aria-label="Augmenter Confort en bas">+</button></span></div>
+    <div class="temp">Confort en haut<span><button data-t="1" data-pas="-0.5" aria-label="Diminuer Confort en haut">−</button><b id="t1">…</b><button data-t="1" data-pas="0.5" aria-label="Augmenter Confort en haut">+</button></span></div>
     <div class="temp">Éco : en moins<span><button data-t="2" data-pas="-1" aria-label="Diminuer Éco : en moins">−</button><b id="t2">…</b><button data-t="2" data-pas="1" aria-label="Augmenter Éco : en moins">+</button></span></div>
     <button class="plein" id="enregistrer">Enregistrer les températures</button>
   </div>
@@ -214,15 +214,15 @@ async function tempo() {
     $("j1").textContent = "Demain : indisponible";
   }
 }
-const LIMITES = [[15, 23], [15, 23], [1, 5]];
+const LIMITES = [[15, 23], [15, 23], [2, 5]];
 let temperatures = [19, 18, 2], modifiees = false;
-const montrer = () => temperatures.forEach((v, i) => $("t" + i).textContent = v + "°");
+const montrer = () => temperatures.forEach((v, i) => $("t" + i).textContent = v.toLocaleString("fr-FR") + "°");
 async function lireTemperatures() {
   if (modifiees) return;
   try {
     const f = await github(DEPOT + "/contents/temperatures.txt");
     const v = atob(f.content.replace(/\s/g, "")).split(",").map(Number);
-    if (v.length === 3 && v.every(Number.isInteger)) temperatures = v;
+    if (v.length === 3 && v.every(n => Number.isInteger(n * 2))) temperatures = v;
   } catch (e) { if (e.statut !== 404) throw e; }
   montrer();
 }
@@ -298,8 +298,8 @@ function montrerEtat() {
     const mesures = groupe.map(r => r.temperature).filter(Number.isFinite);
     const bloc = creer("div", "", "piece");
     bloc.append(creer("span", nom), creer("b", mesures.length ? fourchette(mesures, " à ") : "—"));
-    bloc.append(creer("span", duJour ? "réglé sur " + uniques(r => confortMaintenant ? r.confort : r.confort - r.baisse) + "°"
-      : "confort " + uniques(r => r.confort) + "°, éco " + uniques(r => r.confort - r.baisse) + "°"));
+    bloc.append(creer("span", duJour ? "réglé sur " + uniques(r => degres(confortMaintenant ? r.confort : r.confort - r.baisse)) + "°"
+      : "confort " + uniques(r => degres(r.confort)) + "°, éco " + uniques(r => degres(r.confort - r.baisse)) + "°"));
     pieces.append(bloc);
     if (muets) alertes.append(creer("div", "⚠️ " + nom + " : " + muets + " radiateur(s) sans réponse", "alerte"));
     if (horsProg) alertes.append(creer("div", "⚠️ " + nom + " : " + horsProg + " radiateur(s) pas en mode PROG", "alerte"));
@@ -307,7 +307,7 @@ function montrerEtat() {
     const carte = creer("div", "", "carte");
     carte.append(creer("b", nom + " : " + groupe.length + " radiateurs"));
     if (mesures.length) carte.append(creer("div", "Température : " + fourchette(mesures, "° à ") + " mesurés"));
-    carte.append(creer("div", "Confort " + uniques(r => r.confort) + "°, éco " + uniques(r => r.confort - r.baisse) + "°"));
+    carte.append(creer("div", "Confort " + uniques(r => degres(r.confort)) + "°, éco " + uniques(r => degres(r.confort - r.baisse)) + "°"));
     carte.append(creer("div", horsProg ? "⚠️ " + horsProg + " pas en mode PROG" : corriges ? "⚠️ " + corriges + " n'était pas en PROG : corrigé" : "Mode PROG"));
     if (muets) carte.append(creer("div", "⚠️ " + muets + " ne répond pas"));
     liste.append(carte);
@@ -454,7 +454,7 @@ document.querySelectorAll(".temp button").forEach(b => b.onclick = () => {
 $("enregistrer").onclick = () => {
   if (document.querySelector('[data-choix="Pause"]').classList.contains("actif"))
     return dire("L'appli est en Pause : choisissez d'abord Boulot, À la maison ou Absent.", "ko");
-  const [rdc, etage, baisse] = temperatures;
+  const [rdc, etage, baisse] = temperatures.map(v => v.toLocaleString("fr-FR"));
   if (confirm("Appliquer aux radiateurs : RDC " + rdc + "°, Étage " + etage + "°, baisse en éco " + baisse + "° ?"))
     envoyer("Ne pas changer", { temperatures: temperatures.join(",") }, () => { modifiees = false; });
 };
