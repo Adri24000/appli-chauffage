@@ -70,6 +70,15 @@ dialog::backdrop{background:rgba(43,29,22,.55)}
 dialog h2{font-size:1.35rem;margin:0}
 .lignes div{display:flex;justify-content:space-between;gap:10px;padding:5px 0}
 .lignes s{color:#6e5445}.lignes strong{color:#b4481a}
+.deux{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.deux button{background:#f1e2d4;border:3px solid #f1e2d4}.deux button.actif{background:#fde3d0;border-color:#b4481a}
+#departPrevu{border:2px solid #b4481a}
+.colonnes{display:flex;justify-content:space-around;align-items:flex-end;height:210px;margin-top:8px}
+.colonnes div{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:.85rem}
+.colonnes i{display:block;width:32px;border:2px solid #6e5445;border-radius:8px 8px 0 0;background:#d9c9bd}
+.colonnes i.blue{background:#1d5fbf}.colonnes i.white{background:#fff}.colonnes i.red{background:#b3261e}
+.euros{font-size:2.5rem;font-weight:800}
+.total{display:flex;justify-content:space-between;border-top:2px solid #f1e2d4;padding:8px 0}
 .rouge{background:#b3261e;color:#fff;border-radius:14px;padding:12px;margin-top:12px;font-weight:700}
 </style>
 </head>
@@ -98,6 +107,7 @@ dialog h2{font-size:1.35rem;margin:0}
   <div id="releve"></div>
   <div class="carte" id="programme">…</div>
   <div class="carte" id="retourPrevu" hidden></div>
+  <div class="carte" id="departPrevu" hidden><b id="departQuand"></b><div id="departRetour"></div><button class="secondaire" id="annulerDepart">Annuler ce départ</button></div>
   <div class="avecInfo"><button class="plein" id="boost">J'ai froid : Confort 2 h</button><button type="button" class="i" data-info="aBoost" aria-expanded="false" aria-controls="aBoost" aria-label="Aide : Confort 2 h"></button></div>
   <div class="bulle" id="aBoost" hidden><p>Met tous les radiateurs en confort pendant environ 2 heures (jusqu'à 2 h 30), puis le programme reprend tout seul.</p><p>Un jour rouge, cela chauffe au tarif élevé. Ne fonctionne pas en Pause.</p></div>
   <div class="slot"><div id="etat" role="status">Chargement…</div></div>
@@ -108,8 +118,8 @@ dialog h2{font-size:1.35rem;margin:0}
     <button class="navig" data-ecran="reglages">Réglages</button>
   </div>
   <div class="bulle" id="aBoulot" hidden><p><b>Boulot</b> : suit vos horaires (travail, week-end, jours rouges).</p></div>
-  <div class="bulle" id="aMaison" hidden><p><b>À la maison</b> : confort toute la journée, sauf les jours rouges. Vous pouvez indiquer une date de retour au boulot.</p></div>
-  <div class="bulle" id="aAbsent" hidden><p><b>Absent</b> : éco toute la journée. Vous pouvez indiquer une date de retour.</p></div>
+  <div class="bulle" id="aMaison" hidden><p><b>À la maison</b> : confort toute la journée, sauf les jours rouges. Vous pouvez choisir de commencer plus tard, et indiquer la reprise du boulot.</p></div>
+  <div class="bulle" id="aAbsent" hidden><p><b>Absent</b> : éco toute la journée. Vous pouvez prévoir le départ à l'avance et indiquer une date de retour.</p></div>
   <footer>Couleurs Tempo : <a href="https://selectra.info/energie/fournisseurs/edf/tempo/api">Selectra</a></footer>
 </div>
 
@@ -123,6 +133,7 @@ dialog h2{font-size:1.35rem;margin:0}
     <div class="temp">Éco : en moins<span><button data-t="2" data-pas="-1" aria-label="Diminuer Éco : en moins">−</button><b id="t2">…</b><button data-t="2" data-pas="1" aria-label="Augmenter Éco : en moins">+</button></span></div>
     <button class="plein" id="enregistrer">Enregistrer les températures</button>
   </div>
+  <button class="secondaire" data-ecran="ecranConso">Consommation</button>
   <button class="secondaire" data-ecran="ecranHoraires">Modifier les horaires</button>
   <div class="avecInfo"><button class="secondaire" id="maj">Mettre à jour maintenant</button><button type="button" class="i" data-info="aMaj" aria-expanded="false" aria-controls="aMaj" aria-label="Aide : Mettre à jour maintenant"></button></div>
   <div class="bulle" id="aMaj" hidden><p>Envoie tout de suite vos réglages aux radiateurs et relève leur état. Comptez une à deux minutes.</p><p>L'appli le fait aussi toute seule 4 fois par jour. En Pause, elle lit seulement.</p></div>
@@ -150,13 +161,23 @@ dialog h2{font-size:1.35rem;margin:0}
   <button class="secondaire retour">Retour</button>
 </div>
 
+<div class="ecran" id="ecranConso" hidden>
+  <h1>Consommation</h1>
+  <div id="conso"><div class="carte">Chargement…</div></div>
+  <button class="secondaire retour">Retour</button>
+</div>
+
 <div class="ecran" id="depart" hidden>
   <h1 id="departTitre"></h1>
   <p id="departTexte"></p>
   <div class="carte">
-    <b>Date de retour (facultatif)</b>
-    <input type="date" id="retourDate" aria-label="Date de retour">
-    <p><b>Heure d'arrivée</b> <select id="retourHeure" aria-label="Heure d'arrivée"></select></p>
+    <b id="allerTitre"></b>
+    <div class="deux"><button type="button" id="maintenant">Maintenant</button><button type="button" id="plusTard">Plus tard</button></div>
+    <div class="deux" id="allerChamps" hidden><input type="date" id="allerDate" aria-label="Date de début"><select id="allerHeure" aria-label="Heure de début"></select></div>
+  </div>
+  <div class="carte">
+    <b id="retourTitre"></b>
+    <div class="deux"><input type="date" id="retourDate" aria-label="Date de retour"><select id="retourHeure" aria-label="Heure de retour"></select></div>
   </div>
   <button class="plein" id="departOk">Confirmer</button>
   <div class="slot"></div>
@@ -185,7 +206,7 @@ const $ = id => document.getElementById(id);
 let memoire = "";
 const lireCle = () => { try { return localStorage.getItem("cle") || memoire; } catch { return memoire; } };
 const garderCle = v => { memoire = v; try { v ? localStorage.setItem("cle", v) : localStorage.removeItem("cle"); } catch {} };
-const boutons = () => document.querySelectorAll(".choix, #maj, #boost, #departOk, #enregistrer, #enregistrerHoraires, .temp button");
+const boutons = () => document.querySelectorAll(".choix, #annulerDepart, #maj, #boost, #departOk, #enregistrer, #enregistrerHoraires, .temp button");
 
 async function github(url, options = {}) {
   const r = await fetch(url, { ...options, cache: "no-store", headers: {
@@ -289,7 +310,7 @@ function montrerEtat() {
     zone.hidden = false;
     if (!duJour) journee("Ma journée", null, "Pas encore de relevé aujourd'hui.");
     else {
-      const noms = { TRAVAIL: "travail", "WEEK-END": etat.mode === "Vacances" ? "à la maison" : "week-end, férié", ROUGE: "jour rouge", ABSENCE: "absent", "ARRIVÉE": "retour" };
+      const noms = { TRAVAIL: "travail", "WEEK-END": etat.mode === "Vacances" ? "à la maison" : "week-end, férié", ROUGE: "jour rouge", ABSENCE: "absent", "ARRIVÉE": "retour", "DÉPART": "départ" };
       const plages = etat.jour.confort;
       const texte = plages.map(p => heureTexte(p[0]) + " à " + heureTexte(p[1])).join(", ");
       journee("Ma journée · " + (noms[etat.jour.nom] || etat.jour.nom), plages, plages.length ? "Confort : " + texte + ". Trait : maintenant." : "Éco toute la journée.");
@@ -297,6 +318,12 @@ function montrerEtat() {
   }
   $("retourPrevu").hidden = !etat.retour;
   if (etat.retour) $("retourPrevu").textContent = "Retour prévu " + dateFr(etat.retour.slice(0, 10)) + " à " + +etat.retour.slice(11) + " h.";
+  const depart = etat.depart;
+  $("departPrevu").hidden = !depart;
+  if (depart) {
+    $("departQuand").textContent = (depart.mode === "Absence" ? "Départ prévu " : "À la maison à partir de ") + moment(depart.quand);
+    $("departRetour").textContent = depart.retour ? "Retour " + moment(depart.retour) : "Sans date de retour";
+  }
   if (!etat.confirme) alertes.append(creer("div", "⚠️ Le dernier réglage n'a pas été confirmé par tous les radiateurs.", "alerte"));
   liste.textContent = "";
   pieces.textContent = "";
@@ -326,6 +353,46 @@ function montrerEtat() {
   }
   $("releve").textContent = "Relevé de " + quand(etat.maj);
   liste.append(creer("div", "Relevé de " + quand(etat.maj), "legende"));
+}
+const moment = t => dateFr(t.slice(0, 10)) + " à " + +t.slice(11, 13) + " h";
+const euros = v => Math.round(v).toLocaleString("fr-FR") + " €";
+function montrerConso(donnees) {
+  const zone = $("conso"); zone.textContent = "";
+  const jours = Object.entries(donnees?.jours || {}).sort();
+  if (!jours.length) return zone.append(creer("div", "Pas encore de chiffres. Les premiers arrivent environ deux jours après l'installation.", "carte"));
+  const semaine = jours.slice(-7), maxi = Math.max(1, ...semaine.map(([, j]) => j.bas + j.haut));
+  const carte = creer("div", "", "carte"), colonnes = creer("div", "", "colonnes");
+  carte.append(creer("b", "Les derniers jours (kWh)"));
+  for (const [date, j] of semaine) {
+    const col = creer("div"), barre = creer("i", "", j.couleur || "");
+    barre.style.height = 150 * (j.bas + j.haut) / maxi + "px";
+    const nom = new Date(date + "T12:00").toLocaleDateString("fr-FR", { weekday: "short", day: "numeric" });
+    col.append(creer("b", Math.round(j.bas + j.haut).toLocaleString("fr-FR")), barre, creer("span", nom.replace(".", "")));
+    colonnes.append(col);
+  }
+  carte.append(colonnes);
+  zone.append(carte);
+  const mois = new Date().toLocaleDateString("sv-SE", PARIS).slice(0, 7);
+  const duMois = jours.filter(([date, j]) => date.startsWith(mois) && Number.isFinite(j.euros));
+  const prix = creer("div", "", "carte");
+  const nomMois = new Date().toLocaleDateString("fr-FR", { ...PARIS, month: "long" });
+  prix.append(creer("div", nomMois.charAt(0).toUpperCase() + nomMois.slice(1) + " · " + duMois.length + " jour(s) comptés", "legende"));
+  if (!duMois.length) prix.append(creer("div", "Pas encore de jour terminé ce mois-ci."));
+  else {
+    prix.append(creer("div", "≈ " + euros(duMois.reduce((t, [, j]) => t + j.euros, 0)), "euros"));
+    for (const [couleur, nom] of [["blue", "Jours bleus"], ["white", "Jours blancs"], ["red", "Jours rouges"]]) {
+      const ligne = creer("div", "", "total");
+      ligne.append(creer("span", nom), creer("span", euros(duMois.reduce((t, [, j]) => t + (j.couleur === couleur ? j.euros : 0), 0))));
+      prix.append(ligne);
+    }
+  }
+  const depuis = donnees.tarifs?.depuis;
+  prix.append(creer("div", "Radiateurs seuls, hors abonnement. Estimation" + (depuis ? " aux tarifs du " + depuis : "") + ".", "legende"));
+  zone.append(prix);
+}
+async function lireConso() {
+  try { const texte = await fichier("conso.json"); montrerConso(texte ? JSON.parse(texte) : null); }
+  catch (e) { $("conso").replaceChildren(creer("div", e.message, "carte")); }
 }
 function construireHoraires(horaires) {
   const zone = $("horaires"); zone.textContent = "";
@@ -404,9 +471,16 @@ async function envoyer(choix, reglages, apres) {
   finally { boutons().forEach(b => b.disabled = false); }
 }
 const actif = nom => document.querySelector('[data-choix="' + nom + '"]').classList.contains("actif");
-let departChoix = "";
-for (let h = 0; h < 24; h++) $("retourHeure").add(new Option(h + " h", h));
-$("retourHeure").value = 18;
+let departChoix = "", departPlusTard = false;
+for (let h = 0; h < 24; h++) { $("retourHeure").add(new Option(h + " h", h)); $("allerHeure").add(new Option(h + " h", h)); }
+function quandPartir(plusTard) {
+  departPlusTard = plusTard;
+  $("allerChamps").hidden = !plusTard;
+  $("maintenant").classList.toggle("actif", !plusTard);
+  $("plusTard").classList.toggle("actif", plusTard);
+}
+$("maintenant").onclick = () => quandPartir(false);
+$("plusTard").onclick = () => quandPartir(true);
 function demander(titre, corps, oui) {
   const f = $("fenetre");
   if (f.open) return Promise.resolve(false);
@@ -428,7 +502,7 @@ function ouvrir(nom) {
   if (slot) slot.append($("etat"));
   scrollTo(0, 0);
 }
-const aller = nom => { history.pushState({ ecran: nom }, ""); ouvrir(nom); };
+const aller = nom => { history.pushState({ ecran: nom }, ""); ouvrir(nom); if (nom === "ecranConso") lireConso(); };
 addEventListener("popstate", e => ouvrir(e.state?.ecran || "principal"));
 document.querySelectorAll("[data-ecran]").forEach(b => b.onclick = () => aller(b.dataset.ecran));
 document.querySelectorAll(".retour").forEach(b => b.onclick = () => history.back());
@@ -440,16 +514,38 @@ document.querySelectorAll(".choix").forEach(b => b.onclick = async () => {
     $("departTexte").textContent = choix === "Absence" ? "Les radiateurs passent en éco." : "Les radiateurs restent en confort, sauf les jours rouges.";
     $("retourDate").min = new Date().toLocaleDateString("sv-SE", PARIS);
     $("retourDate").value = "";
+    $("retourHeure").value = 18;
+    $("allerTitre").textContent = choix === "Absence" ? "Je pars" : "Je commence";
+    $("retourTitre").textContent = (choix === "Absence" ? "Je reviens" : "Je reprends le boulot") + " (facultatif)";
+    $("allerDate").min = $("retourDate").min;
+    $("allerDate").value = "";
+    $("allerHeure").value = 9;
+    quandPartir(false);
     aller("depart");
   } else if (await demander(choix === "Pause" ? "Mettre en pause ?" : "Passer en « " + LIBELLES[choix] + " » ?",
-      [phrase(choix === "Pause" ? "L'appli ne touchera plus aux radiateurs." : "Les radiateurs suivront vos horaires.")],
+      [phrase(choix === "Pause" ? "L'appli ne touchera plus aux radiateurs. Un départ prévu sera annulé." : "Les radiateurs suivront vos horaires.")],
       choix === "Pause" ? "Oui, mettre en pause" : "Oui, appliquer")) envoyer(choix);
 });
 $("departOk").onclick = () => {
-  const date = $("retourDate").value;
+  const date = $("retourDate").value, reglages = {};
+  const instant = (d, h) => d + "T" + String(h).padStart(2, "0");
   if (date && date < $("retourDate").min) return dire("La date de retour est passée.", "ko");
+  if (date) reglages.retour = instant(date, $("retourHeure").value);
+  if (departPlusTard) {
+    if (actif("Pause")) return dire("L'appli est en Pause : choisissez d'abord Boulot.", "ko");
+    if (!$("allerDate").value) return dire("Choisissez le jour du début.", "ko");
+    const debut = instant($("allerDate").value, $("allerHeure").value);
+    const maintenant = new Date().toLocaleString("sv-SE", PARIS).slice(0, 13).replace(" ", "T");
+    if (debut <= maintenant) return dire("Cette heure de début est déjà passée.", "ko");
+    if (reglages.retour && reglages.retour <= debut) return dire("Le retour doit être après le début.", "ko");
+    reglages.depart = debut + "|" + departChoix;
+  }
   history.back();
-  envoyer(departChoix, date ? { retour: date + "T" + String($("retourHeure").value).padStart(2, "0") } : {});
+  envoyer(departPlusTard ? "Ne pas changer" : departChoix, reglages);
+};
+$("annulerDepart").onclick = async () => {
+  if (await demander("Annuler ce départ ?", [phrase("Les radiateurs gardent le réglage actuel.")], "Oui, annuler le départ"))
+    envoyer("Ne pas changer", { depart: "annuler" });
 };
 $("boost").onclick = async () => {
   if (actif("Pause")) return dire("L'appli est en Pause : choisissez d'abord Boulot, À la maison ou Absent.", "ko");
