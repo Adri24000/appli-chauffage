@@ -65,6 +65,12 @@ input{width:100%}
 footer{font-size:.8rem;color:#6e5445;margin-top:18px;text-align:center}
 a{color:inherit}
 [hidden]{display:none!important}
+dialog{border:0;border-radius:26px;padding:22px;width:calc(100% - 40px);max-width:360px;background:#fbf3ea;color:#2b1d16}
+dialog::backdrop{background:rgba(43,29,22,.55)}
+dialog h2{font-size:1.35rem;margin:0}
+.lignes div{display:flex;justify-content:space-between;gap:10px;padding:5px 0}
+.lignes s{color:#6e5445}.lignes strong{color:#b4481a}
+.rouge{background:#b3261e;color:#fff;border-radius:14px;padding:12px;margin-top:12px;font-weight:700}
 </style>
 </head>
 <body>
@@ -165,6 +171,12 @@ a{color:inherit}
 </div>
 </section>
 </main>
+<dialog id="fenetre" aria-labelledby="fTitre">
+  <h2 id="fTitre"></h2>
+  <div id="fCorps"></div>
+  <button class="plein" id="fOui"></button>
+  <button class="secondaire" id="fNon">Annuler</button>
+</dialog>
 <script>
 const proprietaire = location.hostname.endsWith(".github.io") ? location.hostname.split(".")[0] : "test";
 const DEPOT = "https://api.github.com/repos/" + proprietaire + "/Chauffage";
@@ -215,14 +227,14 @@ async function tempo() {
   }
 }
 const LIMITES = [[15, 23], [15, 23], [2, 5]];
-let temperatures = [19, 18, 2], modifiees = false;
+let temperatures = [19, 18, 2], enregistrees = [19, 18, 2], modifiees = false;
 const montrer = () => temperatures.forEach((v, i) => $("t" + i).textContent = v.toLocaleString("fr-FR") + "°");
 async function lireTemperatures() {
   if (modifiees) return;
   try {
     const f = await github(DEPOT + "/contents/temperatures.txt");
     const v = atob(f.content.replace(/\s/g, "")).split(",").map(Number);
-    if (v.length === 3 && v.every(n => Number.isInteger(n * 2))) temperatures = v;
+    if (v.length === 3 && v.every(n => Number.isInteger(n * 2))) { temperatures = v; enregistrees = [...v]; }
   } catch (e) { if (e.statut !== 404) throw e; }
   montrer();
 }
@@ -395,6 +407,20 @@ const actif = nom => document.querySelector('[data-choix="' + nom + '"]').classL
 let departChoix = "";
 for (let h = 0; h < 24; h++) $("retourHeure").add(new Option(h + " h", h));
 $("retourHeure").value = 18;
+function demander(titre, corps, oui) {
+  const f = $("fenetre");
+  if (f.open) return Promise.resolve(false);
+  $("fTitre").textContent = titre;
+  $("fCorps").replaceChildren(...corps);
+  $("fOui").textContent = oui;
+  f.returnValue = "";
+  f.showModal();
+  return new Promise(fin => f.addEventListener("close", () => fin(f.returnValue === "oui"), { once: true }));
+}
+$("fOui").onclick = () => $("fenetre").close("oui");
+$("fNon").onclick = () => $("fenetre").close("");
+addEventListener("popstate", () => { if ($("fenetre").open) $("fenetre").close(""); });
+const phrase = t => creer("p", t);
 const LIBELLES = { Normal: "Boulot", Vacances: "À la maison", Absence: "Absent", Pause: "Pause" };
 function ouvrir(nom) {
   document.querySelectorAll(".ecran").forEach(e => e.hidden = e.id !== nom);
@@ -406,7 +432,7 @@ const aller = nom => { history.pushState({ ecran: nom }, ""); ouvrir(nom); };
 addEventListener("popstate", e => ouvrir(e.state?.ecran || "principal"));
 document.querySelectorAll("[data-ecran]").forEach(b => b.onclick = () => aller(b.dataset.ecran));
 document.querySelectorAll(".retour").forEach(b => b.onclick = () => history.back());
-document.querySelectorAll(".choix").forEach(b => b.onclick = () => {
+document.querySelectorAll(".choix").forEach(b => b.onclick = async () => {
   const choix = b.dataset.choix;
   if (choix === "Vacances" || choix === "Absence") {
     departChoix = choix;
@@ -415,7 +441,9 @@ document.querySelectorAll(".choix").forEach(b => b.onclick = () => {
     $("retourDate").min = new Date().toLocaleDateString("sv-SE", PARIS);
     $("retourDate").value = "";
     aller("depart");
-  } else if (confirm(choix === "Pause" ? "Mettre l'appli en pause ? Elle ne touchera plus aux radiateurs." : "Passer les radiateurs en « " + LIBELLES[choix] + " » ?")) envoyer(choix);
+  } else if (await demander(choix === "Pause" ? "Mettre en pause ?" : "Passer en « " + LIBELLES[choix] + " » ?",
+      [phrase(choix === "Pause" ? "L'appli ne touchera plus aux radiateurs." : "Les radiateurs suivront vos horaires.")],
+      choix === "Pause" ? "Oui, mettre en pause" : "Oui, appliquer")) envoyer(choix);
 });
 $("departOk").onclick = () => {
   const date = $("retourDate").value;
@@ -423,13 +451,14 @@ $("departOk").onclick = () => {
   history.back();
   envoyer(departChoix, date ? { retour: date + "T" + String($("retourHeure").value).padStart(2, "0") } : {});
 };
-$("boost").onclick = () => {
+$("boost").onclick = async () => {
   if (actif("Pause")) return dire("L'appli est en Pause : choisissez d'abord Boulot, À la maison ou Absent.", "ko");
   if ($("boost").dataset.actif) return envoyer("Ne pas changer", { boost: "stop" });
-  const rouge = $("j0").classList.contains("red") ? " Attention : jour rouge, tarif élevé." : "";
-  if (confirm("Mettre tous les radiateurs en confort pendant 2 heures ?" + rouge)) envoyer("Ne pas changer", { boost: "2" });
+  const corps = [phrase("Tous les radiateurs passent en confort pendant 2 heures.")];
+  if ($("j0").classList.contains("red")) corps.unshift(creer("div", "Jour rouge : électricité très chère aujourd'hui", "rouge"));
+  if (await demander("J'ai froid ?", corps, "Oui, chauffer")) envoyer("Ne pas changer", { boost: "2" });
 };
-$("enregistrerHoraires").onclick = () => {
+$("enregistrerHoraires").onclick = async () => {
   const textes = [];
   for (const nom of Object.keys(NOMS)) {
     const plages = [];
@@ -442,7 +471,7 @@ $("enregistrerHoraires").onclick = () => {
     textes.push(nom + "=" + plages.join(","));
   }
   if (actif("Pause")) return dire("L'appli est en Pause : choisissez d'abord Boulot, À la maison ou Absent.", "ko");
-  if (confirm("Appliquer ces nouveaux horaires aux radiateurs ?"))
+  if (await demander("Changer les horaires ?", [phrase("Les nouveaux horaires seront envoyés aux radiateurs.")], "Oui, appliquer"))
     envoyer("Ne pas changer", { horaires: textes.join(";") }, () => { horairesModifies = false; });
 };
 $("expire").onchange = () => { try { localStorage.setItem("expire", $("expire").value); } catch {} rappelCle(); };
@@ -451,11 +480,19 @@ document.querySelectorAll(".temp button").forEach(b => b.onclick = () => {
   temperatures[i] = Math.min(max, Math.max(min, temperatures[i] + +b.dataset.pas));
   modifiees = true; montrer();
 });
-$("enregistrer").onclick = () => {
+$("enregistrer").onclick = async () => {
   if (document.querySelector('[data-choix="Pause"]').classList.contains("actif"))
     return dire("L'appli est en Pause : choisissez d'abord Boulot, À la maison ou Absent.", "ko");
-  const [rdc, etage, baisse] = temperatures.map(v => v.toLocaleString("fr-FR"));
-  if (confirm("Appliquer aux radiateurs : RDC " + rdc + "°, Étage " + etage + "°, baisse en éco " + baisse + "° ?"))
+  const lignes = creer("div", "", "carte lignes");
+  ["Confort en bas", "Confort en haut", "Éco : en moins"].forEach((nom, i) => {
+    const ligne = creer("div"), valeur = creer("span");
+    const texte = v => v.toLocaleString("fr-FR") + "°";
+    if (temperatures[i] === enregistrees[i]) valeur.textContent = texte(temperatures[i]);
+    else valeur.append(creer("s", texte(enregistrees[i])), " → ", creer("strong", texte(temperatures[i])));
+    ligne.append(creer("span", nom), valeur);
+    lignes.append(ligne);
+  });
+  if (await demander("Changer les températures ?", [lignes], "Oui, appliquer"))
     envoyer("Ne pas changer", { temperatures: temperatures.join(",") }, () => { modifiees = false; });
 };
 $("maj").onclick = () => envoyer("Ne pas changer");
