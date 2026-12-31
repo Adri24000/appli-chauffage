@@ -49,6 +49,7 @@ h2 .i{width:34px;height:34px;font-size:1.1rem;margin-left:8px;vertical-align:mid
 .bulle{background:#fff8d6;color:#1c2333;border:1px solid #e3d27a;border-radius:14px;padding:12px 14px;margin:8px 0;line-height:1.5}
 .bulle p{margin:0 0 6px}.bulle p:last-child{margin:0}
 #reste{text-align:center;font-size:.9rem;margin:10px 0 0}
+.mesure{font-size:1.25rem;font-weight:600}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -207,6 +208,12 @@ function montrerEtat() {
     const uniques = f => [...new Set(groupe.map(f))].join(" / ");
     const carte = creer("div", "", "carte" + (muets || horsProg || corriges || !etat.confirme ? " alerte" : ""));
     carte.append(creer("b", piece + " : " + groupe.length + " radiateurs"));
+    const mesures = groupe.map(r => r.temperature).filter(Number.isFinite);
+    if (mesures.length) {
+      const degres = v => v.toLocaleString("fr-FR", { maximumFractionDigits: 1 });
+      const bas = degres(Math.min(...mesures)), haut = degres(Math.max(...mesures));
+      carte.append(creer("div", "🌡️ " + (bas === haut ? bas + "°" : "de " + bas + "° à " + haut + "°") + " mesurés", "mesure"));
+    }
     carte.append(creer("div", "Confort " + uniques(r => r.confort) + "°, éco " + uniques(r => r.confort - r.baisse) + "°"));
     carte.append(creer("div", horsProg ? "⚠️ " + horsProg + " pas en mode PROG" : corriges ? "⚠️ " + corriges + " n'était pas en PROG : corrigé" : "Mode PROG"));
     if (muets) carte.append(creer("div", "⚠️ " + muets + " ne répond pas"));
