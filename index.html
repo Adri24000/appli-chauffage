@@ -5,119 +5,165 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self' https://api.github.com https://selectra.info">
-<meta name="theme-color" content="#1f2a44">
+<meta name="theme-color" content="#1d5fbf">
 <title>Chauffage</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icone2.png">
 <link rel="apple-touch-icon" href="icone2.png">
 <style>
 *{box-sizing:border-box}
-body{margin:0;font-family:system-ui,sans-serif;background:#f2f3f7;color:#1c2333}
-main{max-width:460px;margin:0 auto;padding:16px}
-h1{font-size:1.5rem;margin:8px 0 16px}
-h2{font-size:1rem;margin:22px 0 10px}
-.ligne{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.jour{border-radius:14px;padding:14px;background:#d9dce5;text-align:center}
-.jour b{display:block;font-size:1.3rem}
-.blue{background:#1d5fbf;color:#fff}.red{background:#c62828;color:#fff}.white{background:#fff;border:2px solid #b9bfce}
-button{font:inherit;border:0;border-radius:14px;cursor:pointer}
-.choix{padding:18px 8px;background:#fff;border:3px solid transparent;font-size:1.15rem;font-weight:600}
-.choix small{display:block;font-weight:400;font-size:.8rem;color:#5b6377;margin-top:4px}
-.choix.actif{border-color:#1f2a44;background:#e4e8f5}
-.plein{width:100%;padding:15px;background:#1f2a44;color:#fff;margin-top:14px}
+body{margin:0;font-family:system-ui,sans-serif;background:#fbf3ea;color:#2b1d16}
+main{max-width:460px;margin:0 auto;padding:0 16px 20px}
+h1{font-size:1.7rem;margin:0;padding:22px 0 14px}
+p{line-height:1.45}
+button{font:inherit;font-weight:700;color:inherit;border:0;border-radius:18px;cursor:pointer;min-height:56px;padding:10px 12px}
 button:disabled{opacity:.5}
-#etat{margin-top:14px;padding:14px;border-radius:14px;background:#fff;line-height:1.4}
-#etat.ok{background:#dff2e1}#etat.ko{background:#fbdede}
-input{width:100%;padding:14px;border-radius:12px;border:1px solid #b9bfce;font:inherit}
-.temp{display:flex;align-items:center;justify-content:space-between;background:#fff;border-radius:14px;padding:10px 14px;margin-bottom:8px}
-.temp b{display:inline-block;min-width:3.4em;text-align:center;font-size:1.25rem}
-.temp button{width:44px;height:44px;background:#e4e8f5;font-size:1.5rem}
-.carte{background:#fff;border-radius:14px;padding:12px 14px;margin-bottom:8px;line-height:1.5}
-.carte.alerte,#cleAlerte{background:#fbdede}
-#cleAlerte{border-radius:14px;padding:12px 14px;margin:12px 0}
-select,input[type=date]{font:inherit;padding:10px;border-radius:10px;border:1px solid #b9bfce;background:#fff;color:inherit}
-input[type=date]{width:100%}
-details{background:#fff;border-radius:14px;padding:12px 14px;margin-top:12px}
-summary{font-weight:600;cursor:pointer}
-.plage{display:flex;gap:8px;align-items:center;margin:6px 0}
-.secondaire{width:100%;padding:13px;background:#e4e8f5;margin-top:8px}
-footer{font-size:.8rem;color:#5b6377;margin-top:22px;text-align:center}
-a{color:inherit}
-.i{width:44px;height:44px;flex:none;border-radius:50%;background:#e4e8f5;color:#1f2a44;font-size:1.3rem}
-h2 .i{width:34px;height:34px;font-size:1.1rem;margin-left:8px;vertical-align:middle}
-.avecInfo{display:flex;gap:8px;align-items:center;margin-top:14px}.avecInfo .plein{margin-top:0}
-.bulle{background:#fff8d6;color:#1c2333;border:1px solid #e3d27a;border-radius:14px;padding:12px 14px;margin:8px 0;line-height:1.5}
+.plein{display:block;width:100%;background:#b4481a;color:#fff;margin-top:12px}
+.secondaire{display:block;width:100%;background:#f1e2d4;margin-top:12px}
+.carte{background:#fff;border-radius:20px;padding:14px;margin-top:12px;line-height:1.5}
+.carte b{display:block}
+.alerte{background:#fff3cd;border:2px solid #8a6100;border-radius:14px;padding:10px 12px;margin-top:12px;font-weight:700;line-height:1.4}
+#tete{margin:0 -16px;padding:22px 20px;border-radius:0 0 28px 28px;background:#e8ebf2;color:#2b1d16}
+#tete.blue{background:#1d5fbf;color:#fff}#tete.red{background:#b3261e;color:#fff}#tete.white{background:#fff;border-bottom:3px solid #b9bfce}
+#tete h1{font-size:2.1rem;padding:4px 0}
+#j1{display:inline-block;margin:10px 0 6px;padding:6px 14px;border-radius:99px;border:2px solid #fff;font-weight:800;background:#e8ebf2;color:#2b1d16}
+#j1.blue{background:#1d5fbf;color:#fff}#j1.red{background:#b3261e;color:#fff}#j1.white{background:#fff}
+#tete.white #j1{border-color:#2b1d16}#tete:not(.blue):not(.red):not(.white) #j1{background:#fff}
+#reste{margin:0;font-size:.85rem}
+#pieces{display:flex;gap:10px}
+.piece{flex:1;min-width:0;background:#fff;border-radius:20px;padding:14px;margin-top:12px;display:flex;flex-direction:column;gap:4px}
+.piece span,#releve,.legende{color:#6e5445;font-size:.85rem}
+.piece b{font-size:1.5rem}
+#releve{text-align:center;margin-top:6px}
+.barre{position:relative;height:20px;border-radius:10px;overflow:hidden;background:#f1e2d4;margin-top:8px}
+.barre i{position:absolute;top:0;bottom:0;background:#d9652c}
+.barre i.maintenant{width:3px;background:#2b1d16}
+.heures{display:flex;justify-content:space-between;color:#6e5445;font-size:.75rem}
+.avecInfo{position:relative;margin-top:12px}
+.avecInfo>button:not(.i){display:block;width:100%;height:100%;margin:0}
+.avecInfo>.plein:first-child{padding-right:52px;padding-left:52px;min-height:64px}
+.i{position:absolute;top:0;right:0;width:44px;height:44px;min-height:0;padding:0;background:none;color:#8a3b12}
+.i::after{content:"i";position:absolute;top:8px;right:8px;width:22px;height:22px;border:2px solid;border-radius:50%;font-size:.8rem;line-height:18px}
+.plein+.i{color:#fff}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.modes .avecInfo{margin:0}
+.choix,.navig{background:#fff;border:3px solid #fff;min-height:64px}
+.modes .choix{padding-right:30px;padding-left:12px}
+.choix.actif{background:#fde3d0;border-color:#b4481a}
+.bulle{background:#fde3d0;border-radius:18px;padding:12px 14px;margin-top:10px;line-height:1.5}
 .bulle p{margin:0 0 6px}.bulle p:last-child{margin:0}
-#reste{text-align:center;font-size:.9rem;margin:10px 0 0}
-.mesure{font-size:1.25rem;font-weight:600}
+#etat{margin-top:12px;text-align:center;font-weight:700;line-height:1.4;position:sticky;bottom:8px;z-index:3;border-radius:14px;padding:10px;background:#fff}
+#etat:empty{display:none}
+#etat.ok{color:#14603a;background:#e3f4e8}#etat.ko{color:#9b1c14;background:#fbe3e1}
+input,select{font:inherit;color:inherit;background:#fff;border:2px solid #f1e2d4;border-radius:12px;padding:10px}
+input{width:100%}
+.temp{display:flex;align-items:center;justify-content:space-between;margin-top:10px}
+.temp span{display:flex;align-items:center}
+.temp b{display:inline-block;min-width:3em;text-align:center}
+.temp button{width:44px;min-height:44px;padding:0;background:#f1e2d4;font-size:1.5rem}
+.plage{display:flex;gap:8px;align-items:center;margin:8px 0}
+footer{font-size:.8rem;color:#6e5445;margin-top:18px;text-align:center}
+a{color:inherit}
 [hidden]{display:none!important}
 </style>
 </head>
 <body>
 <main>
-<h1>Chauffage</h1>
-<div class="ligne">
-  <div class="jour" id="j0">Aujourd'hui<b>…</b></div>
-  <div class="jour" id="j1">Demain<b>…</b></div>
-</div>
-
-<p id="reste" hidden></p>
-
 <section id="accueil" hidden>
-  <h2>Première utilisation</h2>
+  <h1>Première utilisation</h1>
   <p>Collez votre clé GitHub. Elle reste uniquement sur cet appareil.</p>
-  <input id="cle" type="password" autocomplete="off" placeholder="Clé GitHub">
+  <input id="cle" type="password" autocomplete="off" placeholder="Clé GitHub" aria-label="Clé GitHub">
   <button class="plein" id="valider">Valider</button>
   <p id="erreur"></p>
 </section>
 
 <section id="commandes" hidden>
-  <div id="cleAlerte" hidden></div>
-  <h2>Aujourd'hui</h2>
+<div class="ecran" id="principal">
+  <header id="tete">
+    <span id="date"></span>
+    <h1 id="j0">…</h1>
+    <div id="prix"></div>
+    <span id="j1">Demain : …</span>
+    <p id="reste" hidden></p>
+  </header>
+  <div id="cleAlerte" class="alerte" hidden></div>
+  <div id="alertes"></div>
+  <div id="pieces"></div>
+  <div id="releve"></div>
   <div class="carte" id="programme">…</div>
-  <h2>Que voulez-vous ? <button type="button" class="i" data-info="aModes" aria-expanded="false" aria-controls="aModes" aria-label="Aide : les quatre modes">ⓘ</button></h2>
-  <div class="bulle" id="aModes" hidden><p><b>Normal</b> : suit vos horaires (travail, week-end, jours rouges).</p><p><b>Vacances</b> : confort toute la journée, sauf les jours rouges.</p><p><b>Absence</b> : éco toute la journée.</p><p><b>Pause</b> : l'appli ne modifie plus les radiateurs.</p><p>Avec Vacances ou Absence, vous pouvez indiquer une date de retour.</p></div>
-  <div class="ligne">
-    <button class="choix" data-choix="Normal">Normal<small>Travail, week-end, jours rouges</small></button>
-    <button class="choix" data-choix="Vacances">Vacances<small>Confort en continu, sauf jours rouges</small></button>
-    <button class="choix" data-choix="Absence">Absence<small>Éco en continu</small></button>
-    <button class="choix" data-choix="Pause">Pause<small>L'appli ne touche à rien</small></button>
-  </div>
-  <div class="carte" id="depart" hidden>
-    <b id="departTitre"></b>
-    <p>Date de retour (facultatif)</p>
-    <input type="date" id="retourDate">
-    <p>Heure d'arrivée <select id="retourHeure"></select></p>
-    <button class="plein" id="departOk">Confirmer</button>
-    <button class="secondaire" id="departNon">Annuler</button>
-  </div>
-  <div class="avecInfo"><button class="plein" id="boost">Confort 2 h</button><button type="button" class="i" data-info="aBoost" aria-expanded="false" aria-controls="aBoost" aria-label="Aide : Confort 2 h">ⓘ</button></div>
+  <div class="carte" id="retourPrevu" hidden></div>
+  <div class="avecInfo"><button class="plein" id="boost">J'ai froid : Confort 2 h</button><button type="button" class="i" data-info="aBoost" aria-expanded="false" aria-controls="aBoost" aria-label="Aide : Confort 2 h"></button></div>
   <div class="bulle" id="aBoost" hidden><p>Met tous les radiateurs en confort pendant environ 2 heures (jusqu'à 2 h 30), puis le programme reprend tout seul.</p><p>Un jour rouge, cela chauffe au tarif élevé. Ne fonctionne pas en Pause.</p></div>
-  <div class="avecInfo"><button class="plein" id="maj">Mettre à jour maintenant</button><button type="button" class="i" data-info="aMaj" aria-expanded="false" aria-controls="aMaj" aria-label="Aide : Mettre à jour maintenant">ⓘ</button></div>
+  <div class="slot"><div id="etat" role="status">Chargement…</div></div>
+  <div class="modes">
+    <div class="avecInfo"><button class="choix" data-choix="Normal">Boulot</button><button type="button" class="i" data-info="aBoulot" aria-expanded="false" aria-controls="aBoulot" aria-label="Aide : Boulot"></button></div>
+    <div class="avecInfo"><button class="choix" data-choix="Vacances">À la maison</button><button type="button" class="i" data-info="aMaison" aria-expanded="false" aria-controls="aMaison" aria-label="Aide : À la maison"></button></div>
+    <div class="avecInfo"><button class="choix" data-choix="Absence">Absent</button><button type="button" class="i" data-info="aAbsent" aria-expanded="false" aria-controls="aAbsent" aria-label="Aide : Absent"></button></div>
+    <button class="navig" data-ecran="reglages">Réglages</button>
+  </div>
+  <div class="bulle" id="aBoulot" hidden><p><b>Boulot</b> : suit vos horaires (travail, week-end, jours rouges).</p></div>
+  <div class="bulle" id="aMaison" hidden><p><b>À la maison</b> : confort toute la journée, sauf les jours rouges. Vous pouvez indiquer une date de retour au boulot.</p></div>
+  <div class="bulle" id="aAbsent" hidden><p><b>Absent</b> : éco toute la journée. Vous pouvez indiquer une date de retour.</p></div>
+  <footer>Couleurs Tempo : <a href="https://selectra.info/energie/fournisseurs/edf/tempo/api">Selectra</a></footer>
+</div>
+
+<div class="ecran" id="reglages" hidden>
+  <h1>Réglages</h1>
+  <div class="carte">
+    <div class="avecInfo" style="margin:0"><b style="min-height:32px">Températures</b><button type="button" class="i" data-info="aTemp" aria-expanded="false" aria-controls="aTemp" aria-label="Aide : les températures"></button></div>
+    <div class="bulle" id="aTemp" hidden><p><b>Confort</b> : la température quand il fait chaud.</p><p><b>Éco : en moins</b> : le nombre de degrés en moins en éco.</p><p>Rien n'est envoyé tant que vous n'appuyez pas sur « Enregistrer les températures ».</p></div>
+    <div class="temp">Confort en bas<span><button data-t="0" data-pas="-1" aria-label="Diminuer Confort en bas">−</button><b id="t0">…</b><button data-t="0" data-pas="1" aria-label="Augmenter Confort en bas">+</button></span></div>
+    <div class="temp">Confort en haut<span><button data-t="1" data-pas="-1" aria-label="Diminuer Confort en haut">−</button><b id="t1">…</b><button data-t="1" data-pas="1" aria-label="Augmenter Confort en haut">+</button></span></div>
+    <div class="temp">Éco : en moins<span><button data-t="2" data-pas="-1" aria-label="Diminuer Éco : en moins">−</button><b id="t2">…</b><button data-t="2" data-pas="1" aria-label="Augmenter Éco : en moins">+</button></span></div>
+    <button class="plein" id="enregistrer">Enregistrer les températures</button>
+  </div>
+  <button class="secondaire" data-ecran="ecranHoraires">Modifier les horaires</button>
+  <div class="avecInfo"><button class="secondaire" id="maj">Mettre à jour maintenant</button><button type="button" class="i" data-info="aMaj" aria-expanded="false" aria-controls="aMaj" aria-label="Aide : Mettre à jour maintenant"></button></div>
   <div class="bulle" id="aMaj" hidden><p>Envoie tout de suite vos réglages aux radiateurs et relève leur état. Comptez une à deux minutes.</p><p>L'appli le fait aussi toute seule 4 fois par jour. En Pause, elle lit seulement.</p></div>
-  <div id="etat">Chargement…</div>
-  <h2>Radiateurs</h2>
-  <div id="radiateurs"><div class="carte">Pas encore de relevé : appuyez sur « Mettre à jour maintenant ».</div></div>
-  <h2>Températures <button type="button" class="i" data-info="aTemp" aria-expanded="false" aria-controls="aTemp" aria-label="Aide : les températures">ⓘ</button></h2>
-  <div class="bulle" id="aTemp" hidden><p><b>Confort</b> : la température quand il fait chaud.</p><p><b>Baisse en éco</b> : le nombre de degrés en moins en éco.</p><p>Rien n'est envoyé tant que vous n'appuyez pas sur « Enregistrer les températures ».</p></div>
-  <div class="temp">Confort RDC<span><button data-t="0" data-pas="-1" aria-label="Diminuer Confort RDC">−</button><b id="t0">…</b><button data-t="0" data-pas="1" aria-label="Augmenter Confort RDC">+</button></span></div>
-  <div class="temp">Confort Étage<span><button data-t="1" data-pas="-1" aria-label="Diminuer Confort Étage">−</button><b id="t1">…</b><button data-t="1" data-pas="1" aria-label="Augmenter Confort Étage">+</button></span></div>
-  <div class="temp">Baisse en éco<span><button data-t="2" data-pas="-1" aria-label="Diminuer Baisse en éco">−</button><b id="t2">…</b><button data-t="2" data-pas="1" aria-label="Augmenter Baisse en éco">+</button></span></div>
-  <button class="plein" id="enregistrer">Enregistrer les températures</button>
-  <details>
-    <summary>Modifier les horaires de confort</summary>
-    <p>Choisissez les heures de confort (3 plages au maximum). Le reste du temps est en éco. Minuit à la fin d'une plage = 24 h. Rien n'est envoyé avant « Enregistrer les horaires ».</p>
-    <div id="horaires"></div>
-    <button class="plein" id="enregistrerHoraires">Enregistrer les horaires</button>
-  </details>
-  <details>
-    <summary>Expiration de la clé</summary>
-    <p>Date d'expiration de la clé de cet appareil (rappel 30 jours avant). Cette date sert seulement au rappel : elle ne modifie pas la clé.</p>
-    <input type="date" id="expire">
-  </details>
-  <footer><button id="oublier">Retirer la clé de cet appareil</button></footer>
+  <div class="avecInfo"><button class="choix" data-choix="Pause">Mettre en pause</button><button type="button" class="i" data-info="aPause" aria-expanded="false" aria-controls="aPause" aria-label="Aide : la pause"></button></div>
+  <div class="bulle" id="aPause" hidden><p><b>Pause</b> : l'appli ne modifie plus les radiateurs. Pour reprendre, choisissez Boulot, À la maison ou Absent.</p></div>
+  <button class="secondaire" data-ecran="ecranRadiateurs">Détail des radiateurs</button>
+  <button class="secondaire" data-ecran="ecranCle">Clé d'accès</button>
+  <div class="slot"></div>
+  <button class="plein retour">Retour</button>
+</div>
+
+<div class="ecran" id="ecranHoraires" hidden>
+  <h1>Horaires</h1>
+  <p>Heures de confort, 3 plages au maximum. Le reste est en éco. Minuit à la fin d'une plage = 24 h. Rien n'est envoyé avant « Enregistrer les horaires ».</p>
+  <div id="horaires"></div>
+  <button class="plein" id="enregistrerHoraires">Enregistrer les horaires</button>
+  <div class="slot"></div>
+  <button class="secondaire retour">Retour</button>
+</div>
+
+<div class="ecran" id="ecranRadiateurs" hidden>
+  <h1>Radiateurs</h1>
+  <div id="radiateurs"><div class="carte">Pas encore de relevé : utilisez « Mettre à jour maintenant » dans les Réglages.</div></div>
+  <div class="slot"></div>
+  <button class="secondaire retour">Retour</button>
+</div>
+
+<div class="ecran" id="depart" hidden>
+  <h1 id="departTitre"></h1>
+  <p id="departTexte"></p>
+  <div class="carte">
+    <b>Date de retour (facultatif)</b>
+    <input type="date" id="retourDate" aria-label="Date de retour">
+    <p><b>Heure d'arrivée</b> <select id="retourHeure" aria-label="Heure d'arrivée"></select></p>
+  </div>
+  <button class="plein" id="departOk">Confirmer</button>
+  <div class="slot"></div>
+  <button class="secondaire retour">Annuler</button>
+</div>
+
+<div class="ecran" id="ecranCle" hidden>
+  <h1>Clé d'accès</h1>
+  <div class="carte"><b>Date d'expiration</b><p>Rappel 30 jours avant. Cette date ne modifie pas la clé.</p><input type="date" id="expire" aria-label="Date d'expiration de la clé"></div>
+  <button class="secondaire" id="oublier">Retirer la clé de cet appareil</button>
+  <button class="secondaire retour">Retour</button>
+</div>
 </section>
-<footer>Couleurs Tempo : <a href="https://selectra.info/energie/fournisseurs/edf/tempo/api">Selectra</a></footer>
 </main>
 <script>
 const proprietaire = location.hostname.endsWith(".github.io") ? location.hostname.split(".")[0] : "test";
@@ -142,13 +188,19 @@ async function github(url, options = {}) {
 const dire = (texte, classe = "") => { $("etat").textContent = texte; $("etat").className = classe; };
 const quand = d => new Date(d).toLocaleString("fr-FR", { weekday: "long", hour: "2-digit", minute: "2-digit" });
 
+const COULEURS = { blue: ["bleu", "Électricité au meilleur prix"], white: ["blanc", "Électricité à prix moyen"], red: ["rouge", "Électricité très chère"] };
+const PARIS = { timeZone: "Europe/Paris" };
 async function tempo() {
+  const d = new Date().toLocaleDateString("fr-FR", { ...PARIS, weekday: "long", day: "numeric", month: "long" });
+  $("date").textContent = d.charAt(0).toUpperCase() + d.slice(1);
   try {
     const t = await (await fetch("https://selectra.info/energie/api/tempo", { cache: "no-store" })).json();
-    [t.today, t.tomorrow].forEach((j, i) => {
-      $("j" + i).className = "jour " + (j?.color || "");
-      $("j" + i).querySelector("b").textContent = j?.label || "Pas encore connu";
-    });
+    const auj = COULEURS[t.today?.color], dem = COULEURS[t.tomorrow?.color];
+    $("tete").className = $("j0").className = auj ? t.today.color : "";
+    $("j0").textContent = auj ? "Jour " + auj[0] : "Couleur inconnue";
+    $("prix").textContent = auj ? auj[1] : "";
+    $("j1").className = dem ? t.tomorrow.color : "";
+    $("j1").textContent = "Demain : " + (dem ? dem[0].toUpperCase() : "connu vers 11 h");
     const r = t.season?.days_remaining;
     const q = t.season?.quotas;
     if ([r?.red, r?.white, q?.red, q?.white].every(Number.isInteger)) {
@@ -156,7 +208,10 @@ async function tempo() {
       $("reste").hidden = false;
     }
   } catch {
-    ["j0", "j1"].forEach(i => $(i).querySelector("b").textContent = "Indisponible");
+    $("tete").className = $("j0").className = $("j1").className = "";
+    $("j0").textContent = "Couleur indisponible";
+    $("prix").textContent = "";
+    $("j1").textContent = "Demain : indisponible";
   }
 }
 const LIMITES = [[15, 23], [15, 23], [1, 5]];
@@ -184,48 +239,88 @@ async function fichier(nom) {
   } catch (e) { if (e.statut === 404) return ""; throw e; }
 }
 const heureTexte = t => t.replace(/^0/, "").replace(":00", " h").replace(":", " h ");
-function montrerEtat() {
-  const zone = $("programme"), liste = $("radiateurs");
-  const actif = etat?.boost_fin && new Date(etat.boost_fin) > new Date();
-  $("boost").textContent = actif ? "Arrêter le Confort 2 h (jusqu'à " + heureTexte(etat.boost_fin.slice(11, 16)) + ")" : "Confort 2 h";
-  $("boost").dataset.actif = actif ? "1" : "";
-  if (!etat) return;
-  const auj = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" });
-  zone.textContent = "";
-  if (etat.mode === "Pause") zone.append(creer("div", "Pause : l'appli ne touche à rien."));
-  else if (etat.maj.slice(0, 10) !== auj) zone.append(creer("div", "Pas encore de relevé aujourd'hui."));
-  else {
-    const plages = etat.jour.confort.map(p => heureTexte(p[0]) + " à " + heureTexte(p[1])).join(", ");
-    zone.append(creer("b", etat.jour.nom === "ROUGE" ? "Jour rouge" : etat.jour.nom === "ARRIVÉE" ? "Jour du retour" : etat.jour.nom === "ABSENCE" ? "Absence" : NOMS[etat.jour.nom]));
-    zone.append(creer("div", plages ? "Confort : " + plages + ". Éco le reste du temps." : "Éco toute la journée."));
+const NOMS_PIECES = { RDC: "En bas", "Étage": "En haut" };
+const nomPiece = p => NOMS_PIECES[p] || p;
+const degres = v => v.toLocaleString("fr-FR", { maximumFractionDigits: 1 });
+const fourchette = (liste, mot) => { const bas = degres(Math.min(...liste)), haut = degres(Math.max(...liste)); return (bas === haut ? bas : bas + mot + haut) + "°"; };
+const enMinutes = t => +t.slice(0, 2) * 60 + +t.slice(3, 5);
+function journee(titre, plages, note) {
+  const zone = $("programme");
+  zone.append(creer("b", titre));
+  if (plages) {
+    const barre = creer("div", "", "barre"); barre.setAttribute("aria-hidden", "true");
+    for (const [d, f] of plages) {
+      const i = creer("i"); i.style.left = enMinutes(d) / 14.4 + "%"; i.style.width = (enMinutes(f) - enMinutes(d)) / 14.4 + "%";
+      barre.append(i);
+    }
+    const trait = creer("i", "", "maintenant");
+    trait.style.left = enMinutes(new Date().toLocaleTimeString("fr-FR", PARIS)) / 14.4 + "%";
+    barre.append(trait);
+    const heures = creer("div", "", "heures");
+    heures.append(creer("span", "0 h"), creer("span", "12 h"), creer("span", "24 h"));
+    zone.append(barre, heures);
   }
-  if (etat.retour) zone.append(creer("div", "Retour prévu " + dateFr(etat.retour.slice(0, 10)) + " à " + +etat.retour.slice(11) + " h."));
+  zone.append(creer("div", note, "legende"));
+}
+function montrerEtat() {
+  const zone = $("programme"), liste = $("radiateurs"), alertes = $("alertes"), pieces = $("pieces");
+  const actif = etat?.boost_fin && new Date(etat.boost_fin) > new Date();
+  $("boost").textContent = actif ? "Arrêter le Confort 2 h (jusqu'à " + heureTexte(etat.boost_fin.slice(11, 16)) + ")" : "J'ai froid : Confort 2 h";
+  $("boost").dataset.actif = actif ? "1" : "";
+  if (!etat) { zone.textContent = "Pas encore de relevé."; return; }
+  const auj = new Date().toLocaleDateString("sv-SE", PARIS);
+  const duJour = etat.mode !== "Pause" && etat.maj.slice(0, 10) === auj;
+  zone.textContent = "";
+  alertes.textContent = "";
+  if (etat.mode === "Pause") { zone.hidden = true; alertes.append(creer("div", "⚠️ Pause : l'appli ne touche à rien.", "alerte")); }
+  else {
+    zone.hidden = false;
+    if (!duJour) journee("Ma journée", null, "Pas encore de relevé aujourd'hui.");
+    else {
+      const noms = { TRAVAIL: "travail", "WEEK-END": etat.mode === "Vacances" ? "à la maison" : "week-end, férié", ROUGE: "jour rouge", ABSENCE: "absent", "ARRIVÉE": "retour" };
+      const plages = etat.jour.confort;
+      const texte = plages.map(p => heureTexte(p[0]) + " à " + heureTexte(p[1])).join(", ");
+      journee("Ma journée · " + (noms[etat.jour.nom] || etat.jour.nom), plages, plages.length ? "Confort : " + texte + ". Trait : maintenant." : "Éco toute la journée.");
+    }
+  }
+  $("retourPrevu").hidden = !etat.retour;
+  if (etat.retour) $("retourPrevu").textContent = "Retour prévu " + dateFr(etat.retour.slice(0, 10)) + " à " + +etat.retour.slice(11) + " h.";
+  if (!etat.confirme) alertes.append(creer("div", "⚠️ Le dernier réglage n'a pas été confirmé par tous les radiateurs.", "alerte"));
   liste.textContent = "";
-  for (const piece of [...new Set(etat.radiateurs.map(r => r.piece))]) {
-    const groupe = etat.radiateurs.filter(r => r.piece === piece);
+  pieces.textContent = "";
+  const heure = enMinutes(new Date().toLocaleTimeString("fr-FR", PARIS));
+  const confortMaintenant = duJour && etat.jour.confort.some(p => enMinutes(p[0]) <= heure && heure < enMinutes(p[1]));
+  for (const piece of [...new Set(etat.radiateurs.map(r => r.piece))].sort((x, y) => (x !== "RDC") - (y !== "RDC"))) {
+    const groupe = etat.radiateurs.filter(r => r.piece === piece), nom = nomPiece(piece);
     const horsProg = groupe.filter(r => !r.prog).length, corriges = groupe.filter(r => r.corrige).length;
     const muets = groupe.filter(r => r.repond === false).length;
     const uniques = f => [...new Set(groupe.map(f))].join(" / ");
-    const carte = creer("div", "", "carte" + (muets || horsProg || corriges || !etat.confirme ? " alerte" : ""));
-    carte.append(creer("b", piece + " : " + groupe.length + " radiateurs"));
     const mesures = groupe.map(r => r.temperature).filter(Number.isFinite);
-    if (mesures.length) {
-      const degres = v => v.toLocaleString("fr-FR", { maximumFractionDigits: 1 });
-      const bas = degres(Math.min(...mesures)), haut = degres(Math.max(...mesures));
-      carte.append(creer("div", "🌡️ " + (bas === haut ? bas + "°" : "de " + bas + "° à " + haut + "°") + " mesurés", "mesure"));
-    }
+    const bloc = creer("div", "", "piece");
+    bloc.append(creer("span", nom), creer("b", mesures.length ? fourchette(mesures, " à ") : "—"));
+    bloc.append(creer("span", duJour ? "réglé sur " + uniques(r => confortMaintenant ? r.confort : r.confort - r.baisse) + "°"
+      : "confort " + uniques(r => r.confort) + "°, éco " + uniques(r => r.confort - r.baisse) + "°"));
+    pieces.append(bloc);
+    if (muets) alertes.append(creer("div", "⚠️ " + nom + " : " + muets + " radiateur(s) sans réponse", "alerte"));
+    if (horsProg) alertes.append(creer("div", "⚠️ " + nom + " : " + horsProg + " radiateur(s) pas en mode PROG", "alerte"));
+    else if (corriges) alertes.append(creer("div", "⚠️ " + nom + " : " + corriges + " radiateur(s) remis en PROG", "alerte"));
+    const carte = creer("div", "", "carte");
+    carte.append(creer("b", nom + " : " + groupe.length + " radiateurs"));
+    if (mesures.length) carte.append(creer("div", "Température : " + fourchette(mesures, "° à ") + " mesurés"));
     carte.append(creer("div", "Confort " + uniques(r => r.confort) + "°, éco " + uniques(r => r.confort - r.baisse) + "°"));
     carte.append(creer("div", horsProg ? "⚠️ " + horsProg + " pas en mode PROG" : corriges ? "⚠️ " + corriges + " n'était pas en PROG : corrigé" : "Mode PROG"));
     if (muets) carte.append(creer("div", "⚠️ " + muets + " ne répond pas"));
     liste.append(carte);
   }
-  if (!etat.confirme) liste.prepend(creer("div", "⚠️ Le dernier réglage n'a pas été confirmé par tous les radiateurs.", "carte alerte"));
-  liste.append(creer("small", "Relevé du " + quand(etat.maj)));
+  $("releve").textContent = "Relevé de " + quand(etat.maj);
+  liste.append(creer("div", "Relevé de " + quand(etat.maj), "legende"));
 }
 function construireHoraires(horaires) {
   const zone = $("horaires"); zone.textContent = "";
   for (const nom of Object.keys(NOMS)) {
-    zone.append(creer("p", NOMS[nom]));
+    const carte = creer("div", "", "carte");
+    zone.append(carte);
+    carte.append(creer("b", NOMS[nom]));
     const plages = (horaires[nom] || "").split(",").filter(Boolean).map(p => p.split("-"));
     for (let i = 0; i < 3; i++) {
       const ligne = creer("div", "", "plage"); ligne.dataset.nom = nom;
@@ -237,7 +332,7 @@ function construireHoraires(horaires) {
         choix.onchange = () => { horairesModifies = true; };
         ligne.append(mot + " ", choix);
       });
-      zone.append(ligne);
+      carte.append(ligne);
     }
   }
 }
@@ -258,6 +353,7 @@ async function choixActuel() {
   const f = await github(DEPOT + "/contents/mode.txt");
   const mode = atob(f.content.replace(/\s/g, "")).trim();
   document.querySelectorAll(".choix").forEach(b => b.classList.toggle("actif", b.dataset.choix === mode));
+  document.querySelector('[data-choix="Pause"]').textContent = mode === "Pause" ? "En pause" : "Mettre en pause";
 }
 function resultat(run) {
   if (!run) return dire("Aucun passage pour le moment.");
@@ -299,27 +395,36 @@ const actif = nom => document.querySelector('[data-choix="' + nom + '"]').classL
 let departChoix = "";
 for (let h = 0; h < 24; h++) $("retourHeure").add(new Option(h + " h", h));
 $("retourHeure").value = 18;
+const LIBELLES = { Normal: "Boulot", Vacances: "À la maison", Absence: "Absent", Pause: "Pause" };
+function ouvrir(nom) {
+  document.querySelectorAll(".ecran").forEach(e => e.hidden = e.id !== nom);
+  const slot = $(nom).querySelector(".slot");
+  if (slot) slot.append($("etat"));
+  scrollTo(0, 0);
+}
+const aller = nom => { history.pushState({ ecran: nom }, ""); ouvrir(nom); };
+addEventListener("popstate", e => ouvrir(e.state?.ecran || "principal"));
+document.querySelectorAll("[data-ecran]").forEach(b => b.onclick = () => aller(b.dataset.ecran));
+document.querySelectorAll(".retour").forEach(b => b.onclick = () => history.back());
 document.querySelectorAll(".choix").forEach(b => b.onclick = () => {
   const choix = b.dataset.choix;
-  $("depart").hidden = true;
   if (choix === "Vacances" || choix === "Absence") {
     departChoix = choix;
-    $("departTitre").textContent = choix;
-    $("retourDate").min = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" });
+    $("departTitre").textContent = LIBELLES[choix];
+    $("departTexte").textContent = choix === "Absence" ? "Les radiateurs passent en éco." : "Les radiateurs restent en confort, sauf les jours rouges.";
+    $("retourDate").min = new Date().toLocaleDateString("sv-SE", PARIS);
     $("retourDate").value = "";
-    $("depart").hidden = false;
-    $("depart").scrollIntoView({ block: "nearest" });
-  } else if (confirm("Passer les radiateurs en « " + choix + " » ?")) envoyer(choix);
+    aller("depart");
+  } else if (confirm(choix === "Pause" ? "Mettre l'appli en pause ? Elle ne touchera plus aux radiateurs." : "Passer les radiateurs en « " + LIBELLES[choix] + " » ?")) envoyer(choix);
 });
-$("departNon").onclick = () => { $("depart").hidden = true; };
 $("departOk").onclick = () => {
   const date = $("retourDate").value;
   if (date && date < $("retourDate").min) return dire("La date de retour est passée.", "ko");
-  $("depart").hidden = true;
+  history.back();
   envoyer(departChoix, date ? { retour: date + "T" + String($("retourHeure").value).padStart(2, "0") } : {});
 };
 $("boost").onclick = () => {
-  if (actif("Pause")) return dire("L'appli est en Pause : choisissez d'abord Normal, Vacances ou Absence.", "ko");
+  if (actif("Pause")) return dire("L'appli est en Pause : choisissez d'abord Boulot, À la maison ou Absent.", "ko");
   if ($("boost").dataset.actif) return envoyer("Ne pas changer", { boost: "stop" });
   const rouge = $("j0").classList.contains("red") ? " Attention : jour rouge, tarif élevé." : "";
   if (confirm("Mettre tous les radiateurs en confort pendant 2 heures ?" + rouge)) envoyer("Ne pas changer", { boost: "2" });
@@ -336,7 +441,7 @@ $("enregistrerHoraires").onclick = () => {
     }
     textes.push(nom + "=" + plages.join(","));
   }
-  if (actif("Pause")) return dire("L'appli est en Pause : choisissez d'abord Normal, Vacances ou Absence.", "ko");
+  if (actif("Pause")) return dire("L'appli est en Pause : choisissez d'abord Boulot, À la maison ou Absent.", "ko");
   if (confirm("Appliquer ces nouveaux horaires aux radiateurs ?"))
     envoyer("Ne pas changer", { horaires: textes.join(";") }, () => { horairesModifies = false; });
 };
@@ -348,7 +453,7 @@ document.querySelectorAll(".temp button").forEach(b => b.onclick = () => {
 });
 $("enregistrer").onclick = () => {
   if (document.querySelector('[data-choix="Pause"]').classList.contains("actif"))
-    return dire("L'appli est en Pause : choisissez d'abord Normal, Vacances ou Absence.", "ko");
+    return dire("L'appli est en Pause : choisissez d'abord Boulot, À la maison ou Absent.", "ko");
   const [rdc, etage, baisse] = temperatures;
   if (confirm("Appliquer aux radiateurs : RDC " + rdc + "°, Étage " + etage + "°, baisse en éco " + baisse + "° ?"))
     envoyer("Ne pas changer", { temperatures: temperatures.join(",") }, () => { modifiees = false; });
