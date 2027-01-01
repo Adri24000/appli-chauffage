@@ -63,6 +63,11 @@ input{width:100%}
 .temp b{display:inline-block;min-width:3em;text-align:center}
 .temp button{width:44px;min-height:44px;padding:0;background:#f1e2d4;font-size:1.5rem}
 .plage{display:flex;gap:8px;align-items:center;margin:8px 0}
+.barre.horaire{height:26px;background:#dfe6ee}
+.cles{display:flex;gap:16px;margin:0}.chaud{color:#d9652c}.froid{color:#b9c6d6}
+.titreConfort{font-weight:800;color:#b4481a;margin-top:12px}
+.retirer{margin-left:auto;width:44px;min-height:44px;padding:0;background:#f1e2d4}
+.ajout{display:block;width:100%;margin-top:10px;background:none;border:2px dashed #b4481a;color:#b4481a}
 footer{font-size:.8rem;color:#6e5445;margin-top:18px;text-align:center}
 a{color:inherit}
 [hidden]{display:none!important}
@@ -148,7 +153,8 @@ dialog h2{font-size:1.35rem;margin:0}
 
 <div class="ecran" id="ecranHoraires" hidden>
   <h1>Horaires</h1>
-  <p>Heures de confort, 3 plages au maximum. Le reste est en éco. Minuit à la fin d'une plage = 24 h. Rien n'est envoyé avant « Enregistrer les horaires ».</p>
+  <p class="cles"><span><b class="chaud">■</b> Confort (chaud)</span><span><b class="froid">■</b> Éco (moins chaud)</span></p>
+  <p>Rien n'est envoyé avant « Enregistrer les horaires ».</p>
   <div id="horaires"></div>
   <button class="plein" id="enregistrerHoraires">Enregistrer les horaires</button>
   <div class="slot"></div>
@@ -397,25 +403,55 @@ async function lireConso() {
   try { const texte = await fichier("conso.json"); montrerConso(texte ? JSON.parse(texte) : null); }
   catch (e) { $("conso").replaceChildren(creer("div", e.message, "carte")); }
 }
+const lirePlages = carte => [...carte.querySelectorAll(".plage")].map(l => [...l.querySelectorAll("select")].map(c => +c.value));
+function dessinerJour(carte) {
+  const plages = lirePlages(carte).filter(([d, f]) => d < f).sort((a, b) => a[0] - b[0]);
+  const barre = carte.querySelector(".barre"), trous = [];
+  barre.textContent = "";
+  let fin = 0;
+  for (const [d, f] of plages) {
+    const i = creer("i"); i.style.left = d / .24 + "%"; i.style.width = (f - d) / .24 + "%"; barre.append(i);
+    if (d > fin) trous.push([fin, d]);
+    fin = Math.max(fin, f);
+  }
+  if (fin < 24) trous.push([fin, 24]);
+  const texte = trous.map(([d, f]) => d + " h à " + f + " h").join(", ");
+  carte.querySelector(".eco").textContent = !plages.length ? "Éco toute la journée" : !trous.length ? "Confort toute la journée" : "Éco de " + texte.replace(/, /g, " et de ");
+  const nombre = carte.querySelectorAll(".plage").length, ajout = carte.querySelector(".ajout");
+  ajout.hidden = nombre >= 3 || !trous.length;
+  ajout.onclick = () => {
+    const [d, f] = trous.reduce((a, b) => b[1] - b[0] > a[1] - a[0] ? b : a);
+    const debut = d + Math.floor((f - d - 1) / 2);
+    ajouterPlage(carte, debut, debut + 1); horairesModifies = true; dessinerJour(carte);
+  };
+}
+function ajouterPlage(carte, debut, fin) {
+  const nom = carte.dataset.jour, ligne = creer("div", "", "plage"); ligne.dataset.nom = nom;
+  ["de", "à"].forEach((mot, j) => {
+    const choix = creer("select"); choix.setAttribute("aria-label", NOMS[nom] + " : " + mot);
+    for (let h = j; h < 24 + j; h++) choix.add(new Option(h + " h", h));
+    choix.value = j ? fin : debut;
+    choix.onchange = () => { horairesModifies = true; dessinerJour(carte); };
+    ligne.append(mot + " ", choix);
+  });
+  const retirer = creer("button", "✕", "retirer"); retirer.type = "button";
+  retirer.setAttribute("aria-label", NOMS[nom] + " : retirer ce moment de confort");
+  retirer.onclick = () => { ligne.remove(); horairesModifies = true; dessinerJour(carte); };
+  ligne.append(retirer);
+  carte.querySelector(".plages").append(ligne);
+}
 function construireHoraires(horaires) {
   const zone = $("horaires"); zone.textContent = "";
   for (const nom of Object.keys(NOMS)) {
-    const carte = creer("div", "", "carte");
+    const carte = creer("div", "", "carte"); carte.dataset.jour = nom;
     zone.append(carte);
-    carte.append(creer("b", NOMS[nom]));
-    const plages = (horaires[nom] || "").split(",").filter(Boolean).map(p => p.split("-"));
-    for (let i = 0; i < 3; i++) {
-      const ligne = creer("div", "", "plage"); ligne.dataset.nom = nom;
-      ["de", "à"].forEach((mot, j) => {
-        const choix = creer("select"); choix.setAttribute("aria-label", NOMS[nom] + " plage " + (i + 1) + " " + mot);
-        choix.add(new Option("—", ""));
-        for (let h = j; h < 24 + j; h++) choix.add(new Option(h + " h", h));
-        choix.value = plages[i]?.[j] ?? "";
-        choix.onchange = () => { horairesModifies = true; };
-        ligne.append(mot + " ", choix);
-      });
-      carte.append(ligne);
-    }
+    const barre = creer("div", "", "barre horaire"); barre.setAttribute("aria-hidden", "true");
+    const heures = creer("div", "", "heures");
+    for (const h of [0, 6, 12, 18, 24]) heures.append(creer("span", h + " h"));
+    const ajout = creer("button", "+ Ajouter un moment de confort", "ajout"); ajout.type = "button";
+    carte.append(creer("b", NOMS[nom]), barre, heures, creer("div", "", "legende eco"), creer("div", "Confort", "titreConfort"), creer("div", "", "plages"), ajout);
+    for (const p of (horaires[nom] || "").split(",").filter(Boolean)) ajouterPlage(carte, ...p.split("-").map(Number));
+    dessinerJour(carte);
   }
 }
 async function lireEtat() {
@@ -563,8 +599,7 @@ $("enregistrerHoraires").onclick = async () => {
     const plages = [];
     for (const ligne of $("horaires").querySelectorAll('[data-nom="' + nom + '"]')) {
       const [d, f] = [...ligne.querySelectorAll("select")].map(c => c.value);
-      if (d === "" && f === "") continue;
-      if (d === "" || f === "" || +d >= +f) return dire(NOMS[nom] + " : chaque plage doit avoir un début avant sa fin (minuit = 24 h).", "ko");
+      if (+d >= +f) return dire(NOMS[nom] + " : chaque plage doit avoir un début avant sa fin (minuit = 24 h).", "ko");
       plages.push(d + "-" + f);
     }
     textes.push(nom + "=" + plages.join(","));
