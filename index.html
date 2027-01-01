@@ -225,6 +225,8 @@ async function github(url, options = {}) {
   }
   return r.status === 204 ? null : r.json();
 }
+// Les erreurs du navigateur sont en anglais : seules les nôtres (avec un statut) sont affichées telles quelles.
+const enFrancais = e => e.statut ? e.message : e instanceof TypeError ? "Pas de connexion internet. Réessayez." : "Une erreur est survenue. Réessayez.";
 const dire = (texte, classe = "") => { $("etat").textContent = texte; $("etat").className = classe; };
 const quand = d => new Date(d).toLocaleString("fr-FR", { weekday: "long", hour: "2-digit", minute: "2-digit" });
 
@@ -401,7 +403,7 @@ function montrerConso(donnees) {
 }
 async function lireConso() {
   try { const texte = await fichier("conso.json"); montrerConso(texte ? JSON.parse(texte) : null); }
-  catch (e) { $("conso").replaceChildren(creer("div", e.message, "carte")); }
+  catch (e) { $("conso").replaceChildren(creer("div", enFrancais(e), "carte")); }
 }
 const lirePlages = carte => [...carte.querySelectorAll(".plage")].map(l => [...l.querySelectorAll("select")].map(c => +c.value));
 function dessinerJour(carte) {
@@ -488,7 +490,7 @@ async function afficher() {
   if (!connecte) return;
   rappelCle();
   try { await choixActuel(); await lireTemperatures(); await lireEtat(); resultat((await passages())[0]); }
-  catch (e) { dire(e.message, "ko"); }
+  catch (e) { dire(enFrancais(e), "ko"); }
 }
 async function envoyer(choix, reglages, apres) {
   boutons().forEach(b => b.disabled = true);
@@ -506,7 +508,7 @@ async function envoyer(choix, reglages, apres) {
       }
     }
     dire("Pas encore de réponse. Rouvrez l'appli dans quelques minutes.");
-  } catch (e) { dire(e.message, "ko"); }
+  } catch (e) { dire(enFrancais(e), "ko"); }
   finally { boutons().forEach(b => b.disabled = false); }
 }
 const actif = nom => document.querySelector('[data-choix="' + nom + '"]').classList.contains("actif");
@@ -633,7 +635,7 @@ $("maj").onclick = () => envoyer("Ne pas changer");
 $("valider").onclick = async () => {
   garderCle($("cle").value.trim());
   try { await github(DEPOT + "/contents/mode.txt"); await passages(); $("cle").value = ""; $("erreur").textContent = ""; afficher(); }
-  catch (e) { garderCle(""); $("erreur").textContent = e.message; }
+  catch (e) { garderCle(""); $("erreur").textContent = enFrancais(e); }
 };
 document.querySelectorAll("[data-info]").forEach(b => b.onclick = () => {
   const bulle = $(b.dataset.info);
